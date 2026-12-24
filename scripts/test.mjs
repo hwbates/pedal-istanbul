@@ -1,0 +1,770 @@
+import { tramway } from "../src/trams.mjs";
+import { onSteps } from "./steps.mjs";
+import test from "node:test";
+import assert from "node:assert/strict";
+import { mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { execFileSync } from "node:child_process";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { areaOf } from "./floors.mjs";
+import { near, inside } from "../src/math.mjs";
+const config = JSON.parse(readFileSync("data/config.json"));
+function generate() {
+  const dir = mkdtempSync(join(tmpdir(), "balat-"));
+  const path = join(dir, "test.json");
+  try {
+    execFileSync(process.execPath, ["scripts/city.mjs", "--trees=100"], {
+      env: { ...process.env, CITY_OUTPUT: path },
+    });
+    return readFileSync(path, "utf8");
+  } finally {
+    rmSync(dir, { recursive: true });
+  }
+}
+const raw = generate(),
+  city = JSON.parse(raw);
+test("Aynı ayar ve harita ile çıktı birebir aynı", () =>
+  assert.ok(raw === generate()));
+test("Başlangıç yolu, kıyı ve binalar", () => {
+  const r = city.roads.find((r) => r.id === city.start);
+  assert.equal(r.name, config.start);
+  assert.ok(city.water.length && city.buildings.length);
+  for (let i = 0; i <= 40; i++) {
+    const p = r.p[1].map((v, j) => v + ((r.p[2][j] - v) * i) / 40);
+    assert.ok(!city.buildings.some((b) => inside(p, b.p)));
+    assert.ok(!city.water.some((w) => inside(p, w)));
+  }
+});
+test("100 ek ağaç tür aralıklarına uygun ve yoldan uzak", () => {
+  const generated = city.trees.filter((t) => t.source === "generated");
+  assert.equal(generated.length, 100);
+  for (const t of generated) {
+    const s = config.species[t.kind];
+    assert.ok(
+      t.h >= s.height[0] &&
+        t.h <= s.height[1] &&
+        t.w >= s.width[0] &&
+        t.w <= s.width[1],
+    );
+    assert.ok(!city.buildings.some((b) => inside(t.p, b.p)));
+    assert.ok(
+      !city.roads.some((r) =>
+        r.p.some((v, i) => i && near(t.p, v, r.p[i - 1]) < r.width / 2 + 0.45),
+      ),
+    );
+  }
+});
+
+test("Girişler ve cumbalar doğru cephelerde, korunan yapılarda mağaza yok", () => {
+  for (const b of city.buildings) {
+    assert.equal(b.faces.length, b.p.length);
+    assert.ok(b.faces.every((f) => [0, 1, 2, 3].includes(f)));
+    if (b.entrance !== undefined) assert.ok(b.faces[b.entrance] >= 2);
+    if (b.shop) assert.ok(b.entrance !== undefined && !b.protected);
+    if (b.faces.includes(3)) assert.ok(b.floors >= 2);
+  }
+});
+test("Simge yapılar ve camiler özel modele bağlı, önlerinde uydurma ağaç yok", () => {
+  const byId = new Map(city.buildings.map((b) => [b.id, b]));
+  for (const [id, look] of Object.entries(config.landmarks)) {
+    assert.deepEqual(byId.get(+id)?.landmark, look, id);
+    assert.ok(!byId.get(+id).shop);
+  }
+  const marked = city.buildings.filter((b) => b.landmark);
+  // Two imperial mosques exist only as OSM relations.
+  assert.ok(byId.get(7328115).p.length > 10 && byId.get(4465530).p.length > 10);
+  assert.ok(marked.filter((b) => b.landmark.kind === "mosque").length > 30);
+  for (const b of marked.filter((b) => b.landmark.kind !== "mosque"))
+    for (const t of city.trees.filter((t) => t.source === "generated"))
+      b.p.forEach((p, i) =>
+        assert.ok(near(t.p, p, b.p[(i + 1) % b.p.length]) >= 12),
+      );
+});
+test("Renkli evler fotoğraftaki sırada, bitişik ve sokağa dönük", () => {
+  const data = JSON.parse(readFileSync("data/houses.json"));
+  const byId = new Map(city.buildings.map((b) => [b.id, b]));
+  const same = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]) < 0.03;
+  for (const row of data.rows) {
+    const list = row.houses.map((h) => byId.get(h.id));
+    assert.ok(same(list[0].p[0], row.from) && same(list.at(-1).p[1], row.to));
+    list.forEach((b, i) => {
+      assert.equal(b.color, row.houses[i].look.color);
+      if (i) assert.ok(same(list[i - 1].p[1], b.p[0]));
+      // The named street runs in front of the row, never behind it.
+      const [p, q] = b.p,
+        l = Math.hypot(q[0] - p[0], q[1] - p[1]);
+      const out = [
+        (p[0] + q[0]) / 2 - ((q[1] - p[1]) / l) * 3,
+        (p[1] + q[1]) / 2 + ((q[0] - p[0]) / l) * 3,
+      ];
+      const gap = (at) =>
+        Math.min(
+          ...city.roads
+            .filter((r) => r.name === row.name)
+            .flatMap((r) => r.p.slice(1).map((v, j) => near(at, r.p[j], v))),
+        );
+      assert.ok(gap(out) < gap(p) && gap(out) < 6, String(b.id));
+    });
+  }
+  for (const id of [
+    ...Object.keys(data.houses).map(Number),
+    ...data.rows.flatMap((r) => r.houses.map((h) => h.id)),
+  ]) {
+    const b = byId.get(id);
+    assert.ok(b.landmark.kind === "house" && !b.shop);
+    assert.ok(b.landmark.ground.every(Number.isFinite));
+  }
+  assert.ok(data.remove.every((id) => !byId.has(id)));
+});
+test("Vodina'nın fotoğraflı binaları yerinde, dükkân ve kapıları çakışmaz", () => {
+  const byId = new Map(city.buildings.map((b) => [b.id, b]));
+  const kinds = { 331063883: "tahta", 330646436: "hamam", 1332155139: "kose" };
+  for (const [id, kind] of Object.entries(kinds)) {
+    const b = byId.get(+id);
+    assert.equal(b.landmark.kind, kind);
+    assert.ok(b.protected && !b.shop && !b.businesses);
+  }
+  // The models read these edges by position: the mosque's street wall and the
+  // two street fronts of the corner house.
+  const vodina = city.roads.filter((r) => r.name === "Vodina Caddesi");
+  for (const [id, edge] of [
+    [331063883, 1],
+    [1332155139, 3],
+  ]) {
+    const { p } = byId.get(id),
+      gap = (i) => {
+        const [a, b] = [p[i], p[(i + 1) % p.length]];
+        const mid = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+        return Math.min(
+          ...vodina.flatMap((r) =>
+            r.p.slice(1).map((v, j) => near(mid, r.p[j], v)),
+          ),
+        );
+      };
+    p.forEach((_, i) => assert.ok(i === edge || gap(i) > gap(edge)));
+  }
+  let signs = 0;
+  for (const b of city.buildings)
+    for (const o of b.landmark?.shops ?? []) {
+      assert.ok(o.from >= 0 && o.from < o.to && o.to <= 1);
+      const { door } = b.landmark;
+      assert.ok(
+        o.edge !== undefined ||
+          door === undefined ||
+          door < o.from ||
+          door > o.to,
+      );
+      if (o.edge !== undefined) assert.ok(b.faces[o.edge] >= 2);
+      if (o.sign) signs++;
+    }
+  assert.ok(signs >= 4);
+});
+test("Merdivenli Yokuş basamakları yolu kapatmaz ve üzerinde yaya yok", () => {
+  const [flight] = city.stairs;
+  const road = city.roads.find((r) => r.name === "Merdivenli Yokuşu");
+  for (const p of road.p) assert.ok(near(p, flight.from, flight.to) > 2.4);
+  for (const { p } of city.walks)
+    assert.ok(
+      near(
+        [(p[0][0] + p[1][0]) / 2, (p[0][1] + p[1][1]) / 2],
+        flight.from,
+        flight.to,
+      ) >= 3.2,
+    );
+});
+test("Merdivenli sokaklar binaya ve yola taşmaz, basamakları düzenli yükselir", () => {
+  assert.ok(city.steps.length >= 10);
+  const names = new Set(city.steps.map((f) => f.name));
+  for (const name of [
+    "Merdivenli Mekteb Sokağı",
+    "Pastırmacı Yokuşu",
+    "Pir Sultan Sokağı",
+  ])
+    assert.ok(names.has(name), name);
+  for (const f of city.steps) {
+    assert.equal(f.y.length, f.edge.length);
+    assert.ok(f.y.at(-1) > f.y[0]);
+    f.y.slice(1).forEach((y, i) => assert.ok(Math.abs(y - f.y[i]) < 0.75));
+    for (const row of f.edge)
+      for (const [a, b, c, d] of row) {
+        const width = Math.hypot(a - c, b - d);
+        assert.ok(width > 0.9 && width < 3.4);
+        for (const p of [
+          [a, b],
+          [(a + c) / 2, (b + d) / 2],
+          [c, d],
+        ])
+          assert.ok(!city.buildings.some((o) => inside(p, o.p)), f.name);
+        for (const r of city.roads)
+          r.p.forEach((q, i) =>
+            assert.ok(
+              !i ||
+                near([(a + c) / 2, (b + d) / 2], q, r.p[i - 1]) > r.width / 2,
+            ),
+          );
+      }
+  }
+  for (const { p } of city.trees.filter((t) => t.source === "generated"))
+    assert.ok(!onSteps(city.steps, p, 0.5));
+  for (const { p } of city.walks)
+    for (const q of p) assert.ok(!onSteps(city.steps, q));
+});
+test("Beş kat ve üstü bina oranı her mahallede İBB envanterine yakın", () => {
+  const { areas } = JSON.parse(readFileSync("data/neighbourhoods.json"));
+  const [lon, lat] = city.origin;
+  const local = areas.map((a) => ({
+    ...a,
+    ring: a.ring.map(([x, y]) => [
+      (x - lon) * 111320 * Math.cos((lat * Math.PI) / 180),
+      (lat - y) * 111132,
+    ]),
+  }));
+  for (const a of local) {
+    const found = city.buildings.filter((b) => areaOf(local, b) === a.name);
+    if (found.length < 100) continue;
+    const share = found.filter((b) => b.floors > 4).length / found.length;
+    assert.ok(
+      Math.abs(share - a.high / (a.low + a.high)) < 0.06,
+      a.name + " " + share,
+    );
+  }
+});
+test("Yalnız açık yan duvarlar pano adayı ve tüm kimlikler benzersiz", () => {
+  const buildings = new Map(city.buildings.map((b) => [b.id, b]));
+  const ids = new Set();
+  for (const slot of city.slots) {
+    const b = buildings.get(slot.building);
+    assert.ok(!b.protected && b.faces[slot.edge] === 1);
+    assert.equal(slot.status, "candidate");
+    assert.ok(Math.abs(Math.hypot(...slot.normal) - 1) < 1e-6);
+    assert.ok(!ids.has(slot.id));
+    ids.add(slot.id);
+  }
+  for (const stop of city.stops) {
+    assert.ok(!ids.has(stop.panel));
+    ids.add(stop.panel);
+  }
+});
+test("Taş sokak, asfalt, kaldırım ve durak verileri hazır", () => {
+  assert.ok(
+    city.sidewalks.length > 0 &&
+      city.sidewalks.every((poly) => poly.every((ring) => ring.length >= 3)),
+  );
+  assert.ok(city.roads.some((r) => r.surface === "asphalt"));
+  assert.ok(city.roads.some((r) => r.surface === "paving_stones"));
+  assert.ok(city.stops.length && city.lights.length);
+  for (const s of city.stops)
+    assert.ok(city.roads.some((r) => r.id === s.road));
+});
+test("Kedi ve araç konumları binaların ve suyun dışında", () => {
+  assert.ok(city.cats.length > 0 && city.cars.length > 0);
+  for (const { p } of [...city.cats, ...city.cars]) {
+    assert.ok(!city.water.some((poly) => inside(p, poly)), p.join(","));
+    assert.ok(!city.buildings.some((b) => inside(p, b.p)), p.join(","));
+  }
+});
+
+import { heightAt, grade, advance, drape } from "../src/terrain.mjs";
+import { crossing } from "../src/crossing.mjs";
+import { blocked } from "../src/math.mjs";
+test("Kiremit kot profili, eğim yönü ve pedal kuvveti", () => {
+  const t = city.terrain;
+  assert.equal(t.heights.length, t.nx * t.nz);
+  assert.ok(t.heights.every(Number.isFinite));
+  const { p } = city.roads.find((r) => r.id === 95039314);
+  assert.ok(heightAt(t, ...p.at(-1)) - heightAt(t, ...p[0]) > 10);
+  const a = Math.atan2(p[1][0] - p[0][0], p[0][1] - p[1][1]);
+  const up = grade(t, ...p[0], a),
+    down = grade(t, ...p[0], a + Math.PI);
+  assert.ok(up > 0.05 && Math.abs(up + down) < 1e-8);
+  function ride(s) {
+    let v = 0;
+    for (let i = 0; i < 180; i++) v = advance(v, s, 1, 0, 1 / 60);
+    return v;
+  }
+  assert.ok(ride(up) < ride(0) && ride(0) < ride(down));
+  assert.ok(advance(4, down, 0, 0, 0.1) > 4 && advance(4, up, 0, 0, 0.1) < 4);
+  for (const b of city.buildings)
+    assert.ok(
+      Number.isFinite(b.base) && b.p.every((p) => heightAt(t, ...p) > b.bottom),
+    );
+});
+test("Kaldırım üçgenleri zemini izler", () => {
+  const t = city.terrain;
+  const out = drape(
+    t,
+    {
+      xyz: [-30, 0.154, -140, 14, 0.154, -132, 1, 0.154, -80],
+      rgb: Array(9).fill(1),
+      uv: Array(6).fill(0),
+    },
+    { xyz: [], rgb: [], uv: [] },
+  );
+  assert.ok(out.xyz.length > 9);
+  for (let i = 0; i < out.xyz.length; i += 9) {
+    const mean = (j) =>
+      (out.xyz[i + j] + out.xyz[i + j + 3] + out.xyz[i + j + 6]) / 3;
+    assert.ok(Math.abs(mean(1) - heightAt(t, mean(0), mean(2)) - 0.154) < 1e-6);
+  }
+});
+test("Kedi bisikleti bekler, karşı kaldırıma yürür ve döner", () => {
+  const paths = city.cats.filter((c) => c.across);
+  assert.ok(paths.length > 0);
+  for (const c of paths)
+    for (let i = 0; i <= 10; i++) {
+      const p = c.p.map((x, j) => x + ((c.across[j] - x) * i) / 10);
+      assert.ok(!blocked(city, p) && !city.water.some((w) => inside(p, w)));
+    }
+  const tick = crossing({ p: [-2, 0], across: [2, 0], width: 3.22 }, 1);
+  for (let i = 0; i < 120; i++) assert.equal(tick(0.1, 0, 10, 5, 0), undefined);
+  const ends = [];
+  for (let i = 0; i < 650; i++) {
+    const state = tick(0.1, 0, 10, 0, 0);
+    if (state && !state.walking) ends.push(state.x);
+  }
+  assert.deepEqual(ends.slice(0, 2), [2, -2]);
+});
+
+import { walker, track, drive, inCar } from "../src/motion.mjs";
+test("Yaya rotaları üretilen kaldırımların içinde kalır", () => {
+  assert.ok(city.walks.some((w) => w.road === city.start));
+  for (const route of city.walks) {
+    const [a, b] = route.p;
+    const duration = Math.hypot(b[0] - a[0], b[1] - a[1]) / route.speed;
+    const start = walker(route, 0);
+    const end = walker(route, duration * (1 - route.phase) + 0.1);
+    assert.ok(Math.hypot(end.x - b[0], end.z - b[1]) < 1e-6);
+    assert.notDeepEqual(start, end);
+    for (let i = 0; i <= 10; i++) {
+      const p = a.map((x, j) => x + ((b[j] - x) * i) / 10);
+      assert.ok(
+        city.sidewalks.some(
+          ([r, ...holes]) => inside(p, r) && !holes.some((h) => inside(p, h)),
+        ),
+        String(route.road),
+      );
+    }
+  }
+});
+test("Motorlu araçlar uygun yollarda park yerlerinden geçmeden ilerler", () => {
+  assert.ok(city.drives.some((d) => d.road === 329582423));
+  for (const route of city.drives) {
+    const road = city.roads.find((r) => r.id === route.road);
+    assert.ok(road.motor && road.width >= 4.6);
+    const path = track(route.p);
+    for (let i = 0; i < path.length; i += 0.5) {
+      const { x, z, angle } = path.sample(i),
+        s = Math.sin(angle),
+        c = Math.cos(angle);
+      for (const side of [-0.94, 0.94])
+        for (const d of [-2, 0, 2])
+          assert.ok(
+            !blocked(city, [x + side * c + d * s, z - side * s + d * c]),
+            String(route.road),
+          );
+    }
+  }
+});
+test("Araç bisiklet için frenler ve yol açılınca devam eder", () => {
+  const lane = drive({
+    p: [
+      [0, 0],
+      [0, 150],
+    ],
+    vehicles: [
+      { phase: 0.1, style: 5 },
+      { phase: 0.3, style: 0 },
+    ],
+    speed: 8,
+  });
+  lane.reset(0, 65);
+  const [rear, lead] = lane.cars;
+  for (let i = 0; i < 300; i++) lane.tick(0.05, 0, 65, []);
+  assert.ok(
+    lead.speed === 0 && lead.z > 60 && lead.z < 63 && !inCar(lead, 0, 65),
+  );
+  assert.ok(rear.z <= lead.z - 5.99);
+  for (let i = 0; i < 60; i++) lane.tick(0.05, 4, 65, []);
+  assert.ok(lead.z > 65);
+  lane.reset(0, 65);
+  assert.equal(lead.z, 45);
+});
+
+test("Vodina ticari cepheleri yola bakar, depo koridorları açık kalır", () => {
+  const shops = city.buildings.filter((b) => b.retail);
+  assert.ok(shops.length > 0);
+  for (const b of shops)
+    assert.ok(b.shop && !b.protected && b.faces[b.entrance] >= 2);
+  const reference = shops.find((b) => b.id === 525083492);
+  assert.ok(!reference.depot && reference.entrance === 2);
+  assert.equal(reference.reference.name, "Mahalle Bakkalı");
+  assert.ok(city.deliveries.length);
+  for (const d of city.deliveries)
+    assert.ok(shops.some((b) => b.id === d.id && b.depot && !b.reference));
+  for (const { a, b } of city.deliveries) {
+    assert.ok(!city.cars.some((c) => near(c.p, a, b) < 3.4));
+    assert.ok(!city.posts.some((p) => near(p, a, b) < 1.25));
+    assert.ok(!city.terraces.some((t) => near(t.p, a, b) < 2.4));
+  }
+});
+test("Duba ve masalar kaldırımdadır, geçişi kapatmaz", () => {
+  assert.ok(city.terraces.length && city.posts.length);
+  for (const p of [...city.posts, ...city.terraces.map((t) => t.p)]) {
+    assert.ok(
+      city.sidewalks.some(
+        ([r, ...holes]) => inside(p, r) && !holes.some((h) => inside(p, h)),
+      ),
+      p.join(),
+    );
+    assert.ok(!city.walks.some((w) => near(p, ...w.p) < 0.27));
+  }
+  for (const p of city.posts) {
+    assert.ok(
+      !city.cats.some((c) => c.across && near(p, c.p, c.across) < 0.35),
+    );
+  }
+});
+
+import { business, matchBusiness } from "./businesses.mjs";
+test("Gerçek işletme kaynağı, bina alanı ve temsili dükkânlar", () => {
+  const used = new Set();
+  for (const b of city.buildings)
+    for (const o of b.businesses ?? []) {
+      assert.ok(!used.has(o.source));
+      used.add(o.source);
+      assert.ok(b.shop && !b.protected && b.faces[b.entrance] >= 2);
+      if (o.p)
+        assert.ok(
+          inside(o.p, b.p) ||
+            b.p.some((a, j) => near(o.p, a, b.p[(j + 1) % b.p.length]) < 0.015),
+        );
+      else assert.equal(o.source, "way/" + b.id);
+    }
+  assert.ok(used.size > 0);
+  assert.ok(city.buildings.some((b) => b.shop && !b.businesses));
+  assert.ok(city.buildings.some((b) => b.businesses?.length > 1));
+});
+test("Adres belirsizse en yakın binaya bağlanmaz, adsız kayıtta tür korunur", () => {
+  const blocks = [0, 1].map((x) => ({
+    x: x - 1,
+    X: x + 2,
+    z: -1,
+    Z: 2,
+    p: [
+      [x, 0],
+      [x + 1, 0],
+      [x + 1, 1],
+      [x, 1],
+    ],
+  }));
+  assert.equal(matchBusiness([1, 0.5], blocks), null);
+  assert.equal(matchBusiness([2.3, 0.5], blocks), null);
+  assert.equal(matchBusiness([0.8, 0.5], blocks), blocks[0]);
+  assert.equal(business({ amenity: "cafe" }).label, "Kafe");
+  assert.equal(business({ shop: "bakery", level: "1" }), undefined);
+  assert.equal(business({ shop: "vacant" }), undefined);
+  assert.equal(
+    business({ shop: "books", "name:tr": "İstanbul", name: "Istanbul" }).name,
+    "İstanbul",
+  );
+});
+
+import { applyReferences, wallGap } from "./references.mjs";
+test("Vodina referans cepheleri ve kaldırım açıklığı", () => {
+  const cafe = city.buildings.find((b) => b.id === 525083481);
+  assert.equal(cafe.reference.kind, "cafe");
+  assert.equal(cafe.reference.name, cafe.businesses[0].name);
+  const market = city.buildings.find((b) => b.id === 525083492);
+  assert.equal(market.reference.kind, "grocery");
+  assert.equal(market.reference.source, "user-reference");
+  assert.ok(!market.businesses);
+  assert.ok(city.walls.some((w) => w.after === cafe.id));
+  for (const w of city.walks) {
+    for (let i = 0; i <= 12; i++) {
+      const p = w.p[0].map((n, j) => n + ((w.p[1][j] - n) * i) / 12);
+      assert.ok(wallGap(city.walls, p) > 0.48);
+    }
+  }
+  for (const t of city.terraces) assert.ok(wallGap(city.walls, t.p) > 1.75);
+});
+test("Değişen işletme veya köşe eski cepheyi devralmaz", () => {
+  const data = JSON.parse(readFileSync("data/frontages.json"));
+  const b = structuredClone(city.buildings.find((b) => b.id === 525083481));
+  delete b.reference;
+  data.fronts = data.fronts.filter((f) => f.building === b.id);
+  const id = b.businesses[0].source;
+  b.businesses[0].source = "node/0";
+  assert.deepEqual(applyReferences(data, [b], []), []);
+  assert.equal(b.reference, undefined);
+  b.businesses[0].source = id;
+  b.p[b.entrance][0] += 12;
+  assert.deepEqual(applyReferences(data, [b], []), []);
+  assert.equal(b.reference, undefined);
+});
+
+import {
+  planFacades,
+  finishes,
+  bayCount,
+  shopPaints,
+} from "../src/facades.mjs";
+test("Komşu dükkânların cepheleri girdi sırasından bağımsız çeşitlenir", () => {
+  const row = Array.from({ length: 3 }, (_, i) => ({
+    id: 200 + i,
+    style: 2,
+    shop: true,
+    entrance: 0,
+    floors: 3,
+    p: [
+      [5 * i, 0],
+      [5 * i + 5, 0],
+      [5 * i + 5, 5],
+      [5 * i, 5],
+    ],
+  }));
+  const reversed = structuredClone(row).reverse();
+  planFacades(row, config.seed);
+  planFacades(reversed, config.seed);
+  assert.deepEqual(row, reversed.reverse());
+  for (const key of ["label", "canopy", "paint"])
+    assert.equal(new Set(row.map((b) => b.facade[key])).size, 3);
+  assert.notEqual(row[0].facade.finish, row[1].facade.finish);
+});
+test("Kayıtlı kaplama ve referans verisi korunur, PBR dosyaları yereldir", () => {
+  const sample = ["wood", "stone", "brick", "plaster"].map((material, i) => ({
+    id: i,
+    p: [
+      [0, 0],
+      [1, 0],
+      [1, 1],
+    ],
+    material,
+  }));
+  planFacades(sample, config.seed);
+  assert.deepEqual(
+    sample.map((b) => b.facade.finish),
+    ["timber", "stone", "brick", "lime"],
+  );
+  for (const [name] of Object.values(finishes)) {
+    for (const layer of ["diff", "nor_gl", "arm"]) {
+      const file = name + "_" + layer;
+      const bytes = readFileSync("data/materials/" + file + "_1k.jpg");
+      assert.equal(bytes.readUInt16BE(0), 0xffd8);
+      assert.equal(bytes.readUInt16BE(bytes.length - 2), 0xffd9);
+      for (const size of ["1k", "512"]) {
+        const webp = readFileSync(`public/materials/${file}_${size}.webp`);
+        assert.equal(webp.toString("latin1", 0, 4), "RIFF");
+        assert.equal(webp.toString("latin1", 8, 12), "WEBP");
+        assert.equal(webp.readUInt32LE(4) + 8, webp.length);
+      }
+    }
+  }
+  for (const b of city.buildings) {
+    assert.ok(finishes[b.facade.finish]);
+    if (b.reference) assert.equal(b.facade.finish, "lime");
+    assert.ok(shopPaints[b.facade.paint]);
+    assert.ok(bayCount(8, b.facade) > 0);
+  }
+});
+
+import { availableDepth, cutWall, opening } from "../src/apertures.mjs";
+test("Duvar ağı kemer, pencere ve mağaza açıklıklarını gerçekten boş bırakır", () => {
+  const holes = [
+    opening(0.3, 1.6, 0.24, 2.4, 0.44),
+    opening(2, 3.4, 0.67, 2.52),
+    opening(4, 7, 0.46, 2.4),
+    opening(0.5, 1.7, 4.1, 5.8),
+  ];
+  const { vertices, indices } = cutWall(0, 8, 0, 6.5, holes);
+  const area = (p) =>
+    Math.abs(
+      p.reduce((sum, [x, y], i) => {
+        const [u, v] = p[(i + 1) % p.length];
+        return sum + x * v - y * u;
+      }, 0),
+    ) * 0.5;
+  let drawn = 0;
+  for (let k = 0; k < indices.length; k += 3) {
+    const triangle = indices.slice(k, k + 3).map((i) => vertices[i]);
+    drawn += area(triangle);
+    const mid = [0, 1].map((axis) =>
+      triangle.reduce((sum, p) => sum + p[axis] / 3, 0),
+    );
+    assert.ok(!holes.some((h) => inside(mid, h)));
+  }
+  assert.ok(
+    Math.abs(8 * 6.5 - holes.reduce((sum, h) => sum + area(h), 0) - drawn) <
+      1e-6,
+  );
+});
+test("Vitrin derinliği köşe ve girintili binaların sınırında kısalır", () => {
+  const p = [
+    [0, 0],
+    [6, 0],
+    [6, -4],
+    [3, -4],
+    [3, -0.5],
+    [2, -0.5],
+    [2, -4],
+    [0, -4],
+  ];
+  assert.equal(availableDepth(p, 0, 3.5, 5, 1.28), 1.28);
+  assert.ok(Math.abs(availableDepth(p, 0, 1, 5, 1.28) - 0.39) < 1e-6);
+  assert.ok(
+    availableDepth(
+      [
+        [0, 0],
+        [6, 0],
+        [3, -3],
+      ],
+      0,
+      0.2,
+      3,
+      1,
+    ) < 0.2,
+  );
+  assert.equal(
+    availableDepth(
+      [
+        [0, 0],
+        [0, 0],
+      ],
+      0,
+      0,
+      1,
+      1,
+    ),
+    0,
+  );
+});
+test("Giriş ve vitrin profilleri referans dükkânları ve korunan binaları ayırır", () => {
+  const arches = city.buildings.filter((b) => b.facade.arch);
+  assert.ok(arches.length > 0);
+  assert.ok(
+    arches.every((b) => b.entrance !== undefined && !b.protected && !b.shop),
+  );
+  for (const { facade: f } of city.buildings) {
+    assert.ok(f.reveal > 0 && f.reveal < 0.3);
+    assert.ok(f.interior > f.reveal && f.interior <= 1.28);
+  }
+});
+
+import { crownProfile, daylight } from "../src/canopy.mjs";
+test("Ağaç tacı türe ve kimliğe bağlı, üretim sırasından bağımsız", () => {
+  const variants = new Set();
+  for (const t of [...city.trees].reverse()) {
+    const spec = config.species[t.kind];
+    assert.deepEqual(t.crown, crownProfile(t.id, city.seed, spec));
+    for (const k of ["density", "fork", "warmth"]) {
+      const [min, max] = spec[k];
+      assert.ok(t.crown[k] >= min && t.crown[k] <= max);
+    }
+    variants.add(t.crown.phase);
+  }
+  assert.ok(variants.size > 50);
+});
+test("Güneş yönü kuzeyden saat yönünde ölçülür, ufkun altında ışık kabul edilmez", () => {
+  const current = daylight(config.daylight);
+  assert.deepEqual(city.daylight, current);
+  assert.ok(Math.abs(Math.hypot(...current.direction) - 1) < 1e-9);
+  const [x, y, z] = daylight({
+    ...config.daylight,
+    azimuth: 90,
+    altitude: 45,
+  }).direction;
+  assert.ok(Math.abs(x - y) < 1e-8 && Math.abs(z) < 1e-8 && y > 0);
+  assert.throws(() => daylight({ ...config.daylight, altitude: -5 }));
+});
+
+test("Çalılar ve ot kümeleri yol, bina ve kaldırım dışında kalır", () => {
+  const patches = city.trees.flatMap((t) => t.bed.patches);
+  assert.ok(patches.some((p) => p.bush) && patches.some((p) => !p.bush));
+  for (const { p, size } of patches) {
+    assert.ok(
+      !city.sidewalks.some(
+        ([outer, ...holes]) =>
+          inside(p, outer) && !holes.some((h) => inside(p, h)),
+      ),
+    );
+    assert.ok(!city.buildings.some((b) => inside(p, b.p)));
+    assert.ok(
+      !city.roads.some((r) =>
+        r.p.some((a, i) => i && near(p, a, r.p[i - 1]) < r.width / 2 + size),
+      ),
+    );
+  }
+});
+import { axis } from "../src/math.mjs";
+test("Dokunmatik yön ölü bölgede sıfır, uçlarda tam ve simetrik", () => {
+  assert.equal(axis(0, 50), 0);
+  assert.equal(axis(3, 50), 0);
+  assert.equal(axis(50, 50), 1);
+  assert.equal(axis(-400, 50), -1);
+  assert.equal(axis(20, 50), -axis(-20, 50));
+  assert.ok(axis(15, 50) > 0 && axis(15, 50) < axis(30, 50));
+});
+test("T5 hattı iki yönde Balat ve Fener'de durur, bisiklete çarpmaz", () => {
+  const { tracks, platforms } = city.tram;
+  assert.equal(tracks.length, 2);
+  assert.deepEqual(platforms.map((p) => p.name + p.track).sort(), [
+    "Balat0",
+    "Balat1",
+    "Fener0",
+    "Fener1",
+  ]);
+  const gap = (p, t) => Math.min(...t.slice(1).map((b, i) => near(p, t[i], b)));
+  for (const { from, to, track } of platforms)
+    for (const f of [0, 0.5, 1]) {
+      const d = gap(
+        from.map((v, i) => v + (to[i] - v) * f),
+        tracks[track],
+      );
+      assert.ok(d > 1.36 && d < 2, `peron boşluğu ${d}`);
+    }
+  for (const t of city.trees)
+    assert.ok(
+      tracks.every((line) => gap(t.p, line) > 1.5),
+      String(t.id),
+    );
+  const line = tramway(city.tram);
+  const served = line.vehicles.map(() => new Set());
+  line.reset(0, 0);
+  for (let i = 0; i < 6000; i++) {
+    line.tick(0.05, 0, 0);
+    line.vehicles.forEach((v, k) => {
+      const at = v.stops.findIndex((d) => Math.abs(d - v.d) < 0.1);
+      if (v.on && v.speed === 0 && at >= 0) served[k].add(at);
+    });
+  }
+  assert.deepEqual(
+    served.map((s) => s.size),
+    [2, 2],
+  );
+  // A cyclist standing between the rails stops the tram.
+  line.reset(0, 0);
+  const v = line.vehicles[1],
+    p = v.path.sample(v.d + 45);
+  for (let i = 0; i < 800; i++) {
+    line.tick(0.05, p.x, p.z);
+    assert.ok(!line.hit([p.x, p.z]));
+  }
+  assert.ok(v.speed < 0.1);
+});
+test("Haliç iki kıyı arasında kalır; tekneler ve vapur suda", () => {
+  const wet = (p) => city.water.some((w) => inside(p, w));
+  assert.ok(city.boats.length >= 6);
+  for (const b of city.boats) assert.ok(wet(b.p));
+  for (const b of city.buildings)
+    assert.ok(!b.p.every(wet), `suda bina ${b.id}`);
+  assert.deepEqual(
+    city.piers.map((p) => p.name),
+    ["BALAT", "FENER"],
+  );
+  for (let i = 1; i < city.ferry.length; i++)
+    for (const f of [0, 0.25, 0.5, 0.75, 1]) {
+      const p = city.ferry[i].map(
+        (v, k) => city.ferry[i - 1][k] + (v - city.ferry[i - 1][k]) * f,
+      );
+      assert.ok(wet(p), "vapur karada " + p);
+    }
+});

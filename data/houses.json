@@ -1,0 +1,904 @@
+{
+  "source": "Wikimedia Commons fotoğraflarına bakılarak elle yorumlandı; fotoğraf içermez.",
+  "rows": [
+    {
+      "name": "Kiremit Caddesi",
+      "from": [-36.8, 9.7],
+      "to": [-30.6, -10.2],
+      "depth": 9,
+      "houses": [
+        {
+          "id": 5288613051,
+          "look": {
+            "color": "#3f6b62",
+            "floors": 4,
+            "trim": "#59605e",
+            "sash": "#8a5a3c",
+            "bay": [0.08, 0.92, 0.75, 1, 4, 0.7],
+            "top": "flat",
+            "door": 0.2,
+            "grille": "straight",
+            "ivy": [0.0, 0.35, 2.6]
+          },
+          "width": 4.4
+        },
+        {
+          "id": 528861305,
+          "look": {
+            "color": "#b8323f",
+            "floors": 4,
+            "trim": "#8d8f96",
+            "sash": "#4d525c",
+            "bay": [0.12, 0.88, 0.7, 1, 4, 0],
+            "top": "flat",
+            "door": 0.24
+          },
+          "width": 4.8
+        },
+        {
+          "id": 5288613041,
+          "look": {
+            "color": "#1f6a6c",
+            "floors": 4,
+            "trim": "#f0ece2",
+            "sash": "#3a2c28",
+            "bay": [0.3, 0.72, 0.55, 1, 3, 0],
+            "top": "gable",
+            "pediment": "#e9e2d6",
+            "balcony": 3,
+            "door": 0.16,
+            "base": "brick",
+            "grille": "straight",
+            "ivy": [0.15, 1.0, 3.0]
+          },
+          "width": 5.2
+        },
+        {
+          "id": 528861304,
+          "look": {
+            "color": "#e08a2b",
+            "floors": 3,
+            "trim": "#f0ece2",
+            "sash": "#8e1f2b",
+            "bay": [0.36, 0.72, 0.75, 1, 3, 0],
+            "top": "terrace",
+            "door": 0.16,
+            "base": "brick",
+            "grille": "straight",
+            "stained": true,
+            "crest": true,
+            "ivy": [0.72, 1.0, 3.0]
+          },
+          "width": 6.2
+        }
+      ]
+    },
+    {
+      "name": "Kiremit Caddesi",
+      "from": [-30.6, -10.2],
+      "to": [-28.6, -31.0],
+      "depth": 9,
+      "houses": [
+        {
+          "id": 528861308,
+          "look": {
+            "color": "#3dbbdc",
+            "floors": 4,
+            "trim": "#f0ece2",
+            "sash": "#f0ece2",
+            "bay": [0.36, 0.72, 0.7, 1, 3, 0],
+            "top": "terrace",
+            "balcony": 3,
+            "door": 0.14,
+            "base": "brick",
+            "grille": "straight",
+            "stained": true,
+            "crest": true
+          },
+          "width": 7
+        },
+        {
+          "id": 528861309,
+          "look": {
+            "color": "#e6cf6c",
+            "floors": 4,
+            "trim": "#f0ece2",
+            "sash": "#33302e",
+            "bay": [0.36, 0.96, 0.55, 1, 2, 0],
+            "top": "terrace",
+            "balcony": 2,
+            "door": 0.2,
+            "grille": "straight",
+            "crest": true
+          },
+          "width": 4.7
+        },
+        {
+          "id": 528861310,
+          "look": {
+            "color": "#c5d8b8",
+            "floors": 4,
+            "trim": "#f0ece2",
+            "sash": "#5a4638",
+            "bay": [0.3, 0.95, 0.7, 1, 3, 0.55],
+            "top": "gable",
+            "pediment": "#c5d8b8",
+            "balcony": 3,
+            "door": 0.2,
+            "base": "#6d2f2f",
+            "grille": "straight"
+          },
+          "width": 4.5
+        },
+        {
+          "id": 5288613101,
+          "look": {
+            "color": "#dc98a2",
+            "floors": 4,
+            "trim": "#e8c4c6",
+            "sash": "#f0ece2",
+            "top": "flat",
+            "balconies": [1, 2],
+            "door": 0.86,
+            "grille": "straight"
+          },
+          "width": 4.8
+        }
+      ]
+    },
+    {
+      "name": "Usturumca Sokağı",
+      "from": [0.9, 4.8],
+      "to": [-19.0, 1.2],
+      "depth": 7,
+      "houses": [
+        {
+          "id": 529251906,
+          "look": {
+            "color": "#8c4a38",
+            "role": "brick",
+            "floors": 3,
+            "plinth": 1.5,
+            "trim": "#6f3326",
+            "sash": "#f0ece2",
+            "bay": [0.3, 0.9, 0.7, 1, 3, 0.5],
+            "top": "eaves",
+            "door": 0.15,
+            "grille": "straight"
+          },
+          "width": 5.2
+        },
+        {
+          "id": 529251907,
+          "look": {
+            "color": "#b04a35",
+            "floors": 3,
+            "plinth": 1.6,
+            "trim": "#c9b8a6",
+            "sash": "#f0ece2",
+            "bay": [0.26, 0.9, 0.8, 1, 2, 0.5],
+            "top": "eaves",
+            "balcony": 2,
+            "door": 0.14,
+            "grille": "belly",
+            "arched": true
+          },
+          "width": 5.2
+        },
+        {
+          "id": 529251908,
+          "look": {
+            "color": "#2f6fa8",
+            "floors": 3,
+            "plinth": 1.6,
+            "trim": "#8f97a5",
+            "sash": "#8f97a5",
+            "bay": [0.08, 0.62, 0.8, 1, 2, 0],
+            "top": "flat",
+            "balcony": 2,
+            "door": 0.2,
+            "grille": "belly",
+            "doorColor": "#d8a82a"
+          },
+          "width": 4.6
+        },
+        {
+          "id": 529251909,
+          "look": {
+            "color": "#5fae83",
+            "floors": 2,
+            "plinth": 1.6,
+            "trim": "#5fae83",
+            "sash": "#5c3024",
+            "bay": [0.36, 0.98, 0.95, 1, 2, 0],
+            "top": "eaves",
+            "door": 0.2,
+            "grille": "belly",
+            "ivy": [0.0, 0.14, 2.4]
+          },
+          "width": 5
+        }
+      ]
+    },
+    {
+      "name": "Merdivenli Yokuşu",
+      "from": [-133, -228.8],
+      "to": [-149.1, -196.9],
+      "depth": 10,
+      "houses": [
+        {
+          "id": 527365794,
+          "look": {
+            "color": "#c3d0c9",
+            "floors": 3,
+            "plinth": 0.9,
+            "trim": "#f0ece2",
+            "sash": "#4c4f50",
+            "top": "eaves",
+            "door": 0.72,
+            "grille": "belly",
+            "pilasters": true
+          },
+          "width": 5.1,
+          "depth": 4
+        },
+        {
+          "id": 527365792,
+          "look": {
+            "color": "#e3a283",
+            "floors": 2,
+            "plinth": 1.3,
+            "trim": "#e9d9c8",
+            "sash": "#5a2c20",
+            "bay": [0.1, 0.72, 0.95, 1, 2, 0],
+            "top": "eaves",
+            "door": 0.74,
+            "grille": "belly"
+          },
+          "width": 5.1
+        },
+        {
+          "id": 527365791,
+          "look": {
+            "color": "#ead9bf",
+            "floors": 2,
+            "plinth": 1.3,
+            "trim": "#f0ece2",
+            "sash": "#f0ece2",
+            "bay": [0.1, 0.72, 0.95, 1, 2, 0],
+            "top": "eaves",
+            "door": 0.74,
+            "grille": "belly"
+          },
+          "width": 5.1
+        },
+        {
+          "id": 527365790,
+          "look": {
+            "color": "#d79a9b",
+            "floors": 2,
+            "plinth": 1.3,
+            "trim": "#ead2cc",
+            "sash": "#5a2c20",
+            "bay": [0.1, 0.72, 0.95, 1, 2, 0],
+            "top": "eaves",
+            "door": 0.74,
+            "grille": "belly"
+          },
+          "width": 5.1
+        },
+        {
+          "id": 527365789,
+          "look": {
+            "color": "#93b496",
+            "floors": 2,
+            "plinth": 1.3,
+            "trim": "#dfe2d2",
+            "sash": "#f0ece2",
+            "bay": [0.1, 0.72, 0.95, 1, 2, 0],
+            "top": "eaves",
+            "door": 0.74,
+            "grille": "belly"
+          },
+          "width": 5.1
+        },
+        {
+          "id": 527365787,
+          "look": {
+            "color": "#a8493a",
+            "floors": 2,
+            "plinth": 1.3,
+            "trim": "#d8b8a4",
+            "sash": "#f0ece2",
+            "bay": [0.1, 0.72, 0.95, 1, 2, 0],
+            "top": "eaves",
+            "door": 0.74,
+            "grille": "belly"
+          },
+          "width": 5.1
+        },
+        {
+          "id": 527365788,
+          "look": {
+            "color": "#ead79a",
+            "floors": 2,
+            "plinth": 1.3,
+            "trim": "#f0ece2",
+            "sash": "#5c6064",
+            "bay": [0.1, 0.72, 0.95, 1, 2, 0],
+            "top": "eaves",
+            "door": 0.74,
+            "grille": "belly"
+          },
+          "width": 5.1
+        }
+      ]
+    },
+    {
+      "name": "Vodina Caddesi",
+      "from": [172.35, -90.94],
+      "to": [162.67, -102.2],
+      "depth": 9,
+      "houses": [
+        {
+          "id": 525083480,
+          "width": 6.8,
+          "look": {
+            "color": "#d2956a",
+            "floors": 3,
+            "trim": "#dcb28c",
+            "sash": "#8c3b2a",
+            "bay": [0.28, 0.96, 0.95, 1, 2, 0],
+            "balcony": 2,
+            "top": "flat",
+            "door": 0.14,
+            "doorColor": "#1f1d1c",
+            "grille": "belly"
+          }
+        },
+        {
+          "id": 5250834801,
+          "width": 8,
+          "look": {
+            "color": "#dcc794",
+            "floors": 2,
+            "trim": "#cbb27c",
+            "sash": "#5b3524",
+            "bay": [0.06, 0.5, 0.85, 1, 2, 0],
+            "top": "flat",
+            "door": 0.76,
+            "hood": "#b3202a",
+            "grille": "straight"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Vodina Caddesi",
+      "from": [70.83, -218.77],
+      "to": [80.93, -208.47],
+      "depth": 9.8,
+      "houses": [
+        {
+          "id": 527404948,
+          "width": 3.1,
+          "look": {
+            "color": "#b4474c",
+            "floors": 3,
+            "plinth": 0.12,
+            "trim": "#e6dcd2",
+            "sash": "#2b2b2b",
+            "bay": [0.08, 0.92, 0.7, 1, 2, 0],
+            "top": "flat",
+            "shops": [
+              {
+                "from": 0.05,
+                "to": 0.95,
+                "joinery": "#4b5a55",
+                "fascia": "#53645e"
+              }
+            ]
+          }
+        },
+        {
+          "id": 5274049481,
+          "width": 2.6,
+          "look": {
+            "color": "#b7a99a",
+            "floors": 3,
+            "plinth": 0.12,
+            "trim": "#a59787",
+            "sash": "#5c4c40",
+            "bay": [0.04, 0.96, 0.45, 1, 3, 0],
+            "top": "flat",
+            "shops": [
+              {
+                "from": 0.05,
+                "to": 0.95,
+                "joinery": "#2f7a74",
+                "fascia": "#3a3330"
+              }
+            ]
+          }
+        },
+        {
+          "id": 527404947,
+          "width": 4.3,
+          "look": {
+            "color": "#e4dfd6",
+            "floors": 2,
+            "plinth": 0.12,
+            "trim": "#c9c2b6",
+            "sash": "#4a3b30",
+            "round": true,
+            "top": "flat",
+            "base": "brick",
+            "shops": [
+              {
+                "from": 0.02,
+                "to": 0.8,
+                "sign": "TARİHİ EVİN TAŞ FIRIN",
+                "joinery": "#5a2f20",
+                "fascia": "#5d4322",
+                "letters": "#e3c569",
+                "awning": "#7d2733"
+              }
+            ]
+          }
+        },
+        {
+          "id": 527404946,
+          "width": 4.6,
+          "look": {
+            "color": "#a8383e",
+            "floors": 3,
+            "plinth": 0.12,
+            "trim": "#c98a82",
+            "sash": "#e8e2d6",
+            "top": "flat",
+            "shops": [
+              {
+                "from": 0.12,
+                "to": 0.92,
+                "kind": "shutter",
+                "joinery": "#37695a",
+                "fascia": "#6f2a2e"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Vodina Caddesi",
+      "from": [141.1, -139.39],
+      "to": [151.84, -128.37],
+      "depth": 14.5,
+      "houses": [
+        {
+          "id": 525083493,
+          "width": 6.6,
+          "look": {
+            "color": "#708043",
+            "floors": 4,
+            "plinth": 0.12,
+            "trim": "#ece6d6",
+            "sash": "#ece6d6",
+            "columns": 2,
+            "glazing": 1.9,
+            "top": "flat",
+            "shops": [
+              {
+                "from": 0.06,
+                "to": 0.94,
+                "kind": "shutter",
+                "joinery": "#2b6470",
+                "fascia": "#cfc4ac"
+              }
+            ]
+          }
+        },
+        {
+          "id": 5250834931,
+          "width": 8.8,
+          "look": {
+            "color": "#d9c39c",
+            "floors": 4,
+            "plinth": 0.12,
+            "trim": "#ece6d6",
+            "sash": "#ece6d6",
+            "columns": 3,
+            "glazing": 1.7,
+            "balconies": [1, 2, 3],
+            "top": "flat",
+            "door": 0.9,
+            "shops": [
+              {
+                "from": 0.05,
+                "to": 0.78,
+                "kind": "shutter",
+                "joinery": "#2b6470",
+                "fascia": "#cfc4ac"
+              }
+            ]
+          }
+        }
+      ]
+    }
+  ],
+  "houses": {
+    "529251911": {
+      "p": [
+        [-20.0, 1.0],
+        [-28.4, -0.6],
+        [-29.3, 4.6],
+        [-20.9, 5.6]
+      ],
+      "look": {
+        "color": "#d88a94",
+        "floors": 3,
+        "trim": "#6f6c6a",
+        "sash": "#4a4a4c",
+        "bay": [0.25, 0.9, 0.8, 1, 3, 0],
+        "top": "flat",
+        "door": 0.12,
+        "grille": "straight",
+        "ivy": [0.7, 1.0, 1.6],
+        "front": 0
+      }
+    },
+    "528861302": {
+      "look": {
+        "color": "#c9797c",
+        "floors": 3,
+        "trim": "#f0ece2",
+        "sash": "#f0ece2",
+        "bay": [0.2, 0.85, 0.7, 1, 3, 0],
+        "top": "terrace",
+        "door": 0.12,
+        "base": "stone",
+        "grille": "straight"
+      }
+    },
+    "528861303": {
+      "look": {
+        "color": "#e2c74e",
+        "floors": 5,
+        "trim": "#e9dfb4",
+        "sash": "#f0ece2",
+        "top": "flat",
+        "balconies": [1, 2, 3],
+        "door": 0.2,
+        "grille": "straight",
+        "front": 0
+      }
+    },
+    "529251928": {
+      "look": {
+        "color": "#2c5fae",
+        "floors": 3,
+        "trim": "#f0ece2",
+        "sash": "#f0ece2",
+        "bay": [0.05, 0.95, 0.7, 1, 2, 0],
+        "top": "terrace",
+        "door": 0.15,
+        "grille": "belly"
+      }
+    },
+    "529251924": {
+      "look": {
+        "color": "#d9a36c",
+        "floors": 3,
+        "trim": "#c06a6a",
+        "sash": "#7a3b32",
+        "bay": [0.15, 0.85, 0.7, 1, 3, 0.6],
+        "top": "flat",
+        "door": 0.14
+      }
+    },
+    "529251918": {
+      "look": {
+        "color": "#cdb2cf",
+        "floors": 3,
+        "trim": "#f0ece2",
+        "sash": "#a02d35",
+        "bay": [0.15, 0.85, 0.7, 1, 2, 0],
+        "top": "flat",
+        "balcony": 2,
+        "door": 0.14
+      }
+    },
+    "529251920": {
+      "look": {
+        "color": "#8cc4d8",
+        "floors": 5,
+        "trim": "#a9d4e2",
+        "sash": "#f0ece2",
+        "top": "flat",
+        "door": 0.18
+      }
+    },
+    "529251916": {
+      "look": {
+        "color": "#7fc0a2",
+        "floors": 5,
+        "trim": "#9ad0b6",
+        "sash": "#f0ece2",
+        "top": "flat",
+        "balconies": [2, 3],
+        "door": 0.18
+      }
+    },
+    "528861300": {
+      "look": {
+        "color": "#8fa7cf",
+        "floors": 5,
+        "trim": "#f0ece2",
+        "sash": "#f0ece2",
+        "top": "flat",
+        "door": 0.2
+      }
+    },
+    "529251951": {
+      "look": {
+        "color": "#7f9d8d",
+        "floors": 3,
+        "trim": "#e4e6de",
+        "sash": "#f0ece2",
+        "bay": [0.2, 0.9, 0.8, 1, 3, 0.6],
+        "top": "flat",
+        "door": 0.12,
+        "grille": "straight"
+      }
+    },
+    "529251936": {
+      "look": {
+        "color": "#c3b2d2",
+        "floors": 3,
+        "plinth": 1.0,
+        "trim": "#ece6ea",
+        "sash": "#a05a3c",
+        "bay": [0.05, 0.7, 0.8, 1, 3, 0],
+        "top": "eaves",
+        "door": 0.85,
+        "grille": "belly",
+        "crest": true,
+        "front": 3
+      }
+    },
+    "529251937": {
+      "look": {
+        "color": "#465a6c",
+        "floors": 3,
+        "trim": "#d5d8d8",
+        "sash": "#f0ece2",
+        "top": "flat",
+        "door": 0.2,
+        "grille": "straight",
+        "pilasters": true
+      }
+    },
+    "525083479": {
+      "look": {
+        "front": 1,
+        "color": "#cfbc8a",
+        "floors": 3,
+        "trim": "#bfa874",
+        "sash": "#9c4a30",
+        "top": "flat",
+        "base": "stone",
+        "pilasters": true,
+        "arched": true,
+        "grille": "belly",
+        "door": 0.22,
+        "plates": [
+          {
+            "text": "CAFFÈ NERO",
+            "at": 0.62,
+            "width": 2.4,
+            "color": "#1b1b1b",
+            "letters": "#e9e4d8"
+          }
+        ]
+      }
+    },
+    "525083491": {
+      "look": {
+        "front": 3,
+        "color": "#e9e2cb",
+        "floors": 4,
+        "trim": "#ddd4b8",
+        "sash": "#4a3a2c",
+        "bay": [0.02, 0.62, 0.95, 1, 4, 0],
+        "top": "flat",
+        "door": 0.86,
+        "grille": "straight"
+      }
+    },
+    "525083489": {
+      "look": {
+        "front": 0,
+        "color": "#8f9677",
+        "floors": 4,
+        "trim": "#77654f",
+        "sash": "#3c3129",
+        "arched": true,
+        "top": "flat",
+        "door": 0.18,
+        "grille": "straight"
+      }
+    },
+    "525083494": {
+      "look": {
+        "front": 1,
+        "color": "#c3d2c6",
+        "floors": 4,
+        "trim": "#aeb8ac",
+        "sash": "#5a4a40",
+        "bay": [0.06, 0.7, 0.9, 1, 2, 0],
+        "gallery": [2, 3],
+        "top": "eaves",
+        "door": 0.86,
+        "doorColor": "#d5d8cf",
+        "plates": [
+          {
+            "text": "MAISON BALAT",
+            "at": 0.4,
+            "width": 2.6,
+            "color": "#2d3b36",
+            "letters": "#efe6cf"
+          }
+        ]
+      }
+    },
+    "525083495": {
+      "look": {
+        "front": 0,
+        "color": "#9a8a76",
+        "floors": 4,
+        "trim": "#84745f",
+        "sash": "#5a4a3c",
+        "bay": [0.12, 0.92, 0.6, 1, 3, 0],
+        "top": "eaves",
+        "door": 0.18,
+        "ivy": [0, 1, 3]
+      }
+    },
+    "534082091": {
+      "look": {
+        "front": 11,
+        "color": "#99907f",
+        "floors": 2,
+        "plinth": 0.12,
+        "trim": "#a8915f",
+        "sash": "#35291f",
+        "bay": [0.06, 0.94, 0.8, 1, 2, 0],
+        "pilasters": true,
+        "top": "flat",
+        "base": "stone",
+        "shops": [
+          {
+            "from": 0.06,
+            "to": 0.94,
+            "sign": "AŞK-I RÛBA KAFE",
+            "joinery": "#2c211b",
+            "fascia": "#1d1b1b",
+            "letters": "#f0ece2",
+            "awning": "#5b4a42"
+          },
+          {
+            "edge": 10,
+            "from": 0.08,
+            "to": 0.62,
+            "sign": "DÖNERİM",
+            "joinery": "#3a2a22",
+            "fascia": "#8c2f26",
+            "letters": "#f7ead0"
+          }
+        ]
+      }
+    },
+    "5274049831": {
+      "p": [
+        [30.12, -273.08],
+        [24.67, -275.6],
+        [21.36, -268.44]
+      ],
+      "look": {
+        "color": "#e2c48d",
+        "floors": 2,
+        "plinth": 0.12,
+        "trim": "#ece8da",
+        "sash": "#3f7fae",
+        "arched": true,
+        "pilasters": true,
+        "top": "eaves",
+        "shops": [
+          {
+            "from": 0.12,
+            "to": 0.92,
+            "joinery": "#33302d",
+            "fascia": "#40352c",
+            "sign": "KUFÖR",
+            "letters": "#f2ead8"
+          }
+        ]
+      }
+    },
+    "527404983": {
+      "p": [
+        [24.67, -275.6],
+        [18.32, -278.53],
+        [11.62, -263.28],
+        [14.5, -264.81],
+        [21.36, -268.44]
+      ],
+      "look": {
+        "color": "#e2c48d",
+        "floors": 2,
+        "plinth": 0.12,
+        "trim": "#ece8da",
+        "sash": "#3f7fae",
+        "arched": true,
+        "pilasters": true,
+        "top": "eaves",
+        "shops": [
+          {
+            "from": 0.03,
+            "to": 0.6,
+            "sign": "BİZİM EMLAK",
+            "joinery": "#2a2a2a",
+            "fascia": "#4a1f22",
+            "letters": "#f2ead8",
+            "awning": "#47707f"
+          },
+          {
+            "from": 0.68,
+            "to": 0.96,
+            "kind": "door",
+            "sign": "TAHTA MİNARE HAMAMI",
+            "joinery": "#3b5f86",
+            "fascia": "#dcdcd8",
+            "letters": "#a8282c"
+          }
+        ]
+      }
+    },
+    "5274049832": {
+      "p": [
+        [18.32, -278.53],
+        [12.41, -281.26],
+        [7.13, -272.95],
+        [11.62, -263.28]
+      ],
+      "look": {
+        "color": "#e2c48d",
+        "floors": 2,
+        "plinth": 0.12,
+        "trim": "#ece8da",
+        "sash": "#3f7fae",
+        "arched": true,
+        "pilasters": true,
+        "top": "eaves",
+        "shops": [
+          {
+            "from": 0.1,
+            "to": 0.9,
+            "joinery": "#2f6b4f",
+            "fascia": "#c9d2c4"
+          }
+        ]
+      }
+    }
+  },
+  "remove": [529251910],
+  "stairs": [
+    {
+      "name": "Merdivenli Yokuşu",
+      "from": [-133, -228.8],
+      "to": [-149.1, -196.9],
+      "out": [2.6, 2.6, 1.85],
+      "color": "#7d4f45"
+    }
+  ]
+}

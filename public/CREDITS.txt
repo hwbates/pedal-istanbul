@@ -1,0 +1,12 @@
+© OpenStreetMap contributors — https://www.openstreetmap.org/copyright
+
+produced using Copernicus WorldDEM-30 © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved.
+https://registry.opendata.aws/copernicus-dem/
+
+Facade materials from Poly Haven (CC0) — https://polyhaven.com/license
+Painted Plaster Wall and Worn Cracked Plaster — Amal Kumar
+Red Brick 03 — Rob Tuytel
+Old Stone Wall 02 — Charlotte Baglioni
+Weathered Plank Siding — Dimitrios Savva
+
+Kat sayısı dağılımı: İBB Açık Veri Portalı, Mahalle Bazlı Bina Analiz Verisi (2016-2017), İBB Açık Veri Lisansı — https://data.ibb.gov.tr/license ; mahalle eşleştirmesi yapiyo.tr

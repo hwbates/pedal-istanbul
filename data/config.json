@@ -1,0 +1,236 @@
+{
+  "bbox": [28.941, 41.024, 28.955, 41.035],
+  "origin": [28.948, 41.0295],
+  "start": "Vodina Caddesi",
+  "seed": 3401,
+  "catSpacing": 46,
+  "landmarks": {
+    "330352317": {
+      "kind": "lisesi"
+    },
+    "175519383": {
+      "kind": "stefan"
+    },
+    "526875901": {
+      "kind": "yorgi"
+    },
+    "203286412": {
+      "kind": "patrikhane"
+    },
+    "136456159": {
+      "kind": "fethiye"
+    },
+    "175520628": {
+      "kind": "ahrida",
+      "yard": 3.1
+    },
+    "7328115": {
+      "kind": "selim"
+    },
+    "4465530": {
+      "kind": "nisanci"
+    },
+    "533527190": {
+      "kind": "mosque",
+      "roof": "dome",
+      "minarets": 0
+    },
+    "315742592": {
+      "kind": "mosque",
+      "roof": "dome",
+      "grid": [3, 2]
+    },
+    "329234516": {
+      "kind": "mosque",
+      "roof": "dome",
+      "wall": "brick"
+    },
+    "331401901": {
+      "kind": "mosque",
+      "roof": "dome",
+      "wall": "brick"
+    },
+    "498785039": {
+      "kind": "mosque",
+      "roof": "tile",
+      "wall": "brick"
+    },
+    "1323107762": {
+      "kind": "mosque",
+      "roof": "gable",
+      "wall": "brick"
+    },
+    "330646436": {
+      "kind": "hamam"
+    },
+    "331063883": {
+      "kind": "tahta"
+    },
+    "1332155139": {
+      "kind": "kose"
+    },
+    "529320257": {
+      "kind": "incir"
+    },
+    "529320262": {
+      "kind": "yuvarlak"
+    }
+  },
+  "retail": {
+    "streets": ["Vodina Caddesi"],
+    "postSpacing": 2.18,
+    "adjustments": [
+      {
+        "at": [157.52, -109.87],
+        "offset": [1.06, -0.87]
+      }
+    ],
+    "fronts": {
+      "525083481": {
+        "style": 0
+      },
+      "525083492": {
+        "style": 3,
+        "depot": false
+      }
+    }
+  },
+  "life": {
+    "walkDensity": 0.48,
+    "minDrive": 55,
+    "carSpacing": 95
+  },
+  "treeCount": 840,
+  "vegetation": {
+    "wind": 0.85,
+    "shrubs": 1,
+    "tufts": 1,
+    "litter": 1
+  },
+  "daylight": {
+    "azimuth": 242,
+    "altitude": 46,
+    "direct": 3.85,
+    "ambient": 1.51,
+    "haze": 0.003
+  },
+  "species": {
+    "çınar": {
+      "fork": [0.27, 0.34],
+      "density": [0.75, 0.98],
+      "warmth": [0.09, 0.48],
+      "height": [6, 10],
+      "width": [3.7, 6],
+      "colors": ["#769948", "#588746", "#9faf49"],
+      "shape": "round"
+    },
+    "erguvan": {
+      "fork": [0.27, 0.36],
+      "density": [0.7, 0.95],
+      "warmth": [0.0, 0.08],
+      "height": [4, 6],
+      "width": [3, 4.4],
+      "colors": ["#dc6898", "#ec8cac", "#bc5187"],
+      "shape": "round"
+    },
+    "servi": {
+      "fork": [0.13, 0.21],
+      "density": [0.94, 1.06],
+      "warmth": [0.0, 0.06],
+      "height": [6, 11],
+      "width": [1.3, 2.3],
+      "colors": ["#356e56", "#477c4e"],
+      "shape": "spire"
+    }
+  },
+  "facades": [
+    "#dc8361",
+    "#efb75d",
+    "#78b9b1",
+    "#ed9c9e",
+    "#a2b977",
+    "#e8d3ae",
+    "#95b9cf",
+    "#ce7578",
+    "#ffd994",
+    "#b7a2bc"
+  ],
+  "roadWidths": {
+    "primary": 10,
+    "primary_link": 6,
+    "secondary": 8,
+    "tertiary": 7,
+    "residential": 5,
+    "unclassified": 5,
+    "living_street": 4,
+    "service": 3.5,
+    "pedestrian": 4,
+    "footway": 2,
+    "path": 1.6
+  },
+  "architecture": {
+    "streetRange": 15,
+    "bayFraction": 0.38,
+    "brickFraction": 0.17
+  },
+  "elevation": {
+    "smoothing": 37,
+    "surfaceOffset": 4
+  },
+  "steps": {
+    "width": 3,
+    "riser": 0.15,
+    "ways": {
+      "95033343": {
+        "width": 3.3,
+        "paint": [
+          "#3f8fc0",
+          "#3f7f5c",
+          "#cf5f34",
+          "#3f8fc0",
+          "#6a568f",
+          "#9c3338",
+          "#3f8fc0",
+          "#d5b52c",
+          "#c94f86",
+          "#3d43a5",
+          "#9c3338",
+          "#3f5a4e",
+          "#3f8fc0",
+          "#d5b52c",
+          "#3d43a5",
+          "#c94f86",
+          "#3f8fc0",
+          "#d5b52c",
+          "#3f5a4e",
+          "#3f8fc0",
+          "#9c3338",
+          "#d5b52c"
+        ],
+        "walls": [
+          {
+            "side": "right",
+            "from": 0.4,
+            "to": 36,
+            "height": 2.5,
+            "turn": [
+              [160.1, -66.4],
+              [165, -71.4]
+            ]
+          },
+          {
+            "side": "left",
+            "from": 10.5,
+            "to": 36,
+            "height": 2.2
+          }
+        ],
+        "handrail": true
+      },
+      "708006752": {
+        "handrail": true
+      }
+    },
+    "underground": [1145016855, 1145018289]
+  }
+}

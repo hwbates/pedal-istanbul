@@ -1,0 +1,52 @@
+{
+  "source": "user-reference",
+  "fronts": [
+    {
+      "building": 525083481,
+      "edge": 3,
+      "anchor": [155.36, -109.34],
+      "business": "node/13738064850",
+      "name": "Kaffa Miro",
+      "kind": "cafe",
+      "plaster": "#d9b99a",
+      "frame": "#17392f",
+      "awning": "#095648",
+      "letters": "#ebc577",
+      "font": "serif",
+      "depth": 1.05
+    },
+    {
+      "building": 525083492,
+      "edge": 2,
+      "anchor": [152.98, -123.57],
+      "name": "Mahalle Bakkalı",
+      "kind": "grocery",
+      "plaster": "#d4a99c",
+      "frame": "#bcbab0",
+      "awning": "#c32138",
+      "letters": "#fff9ee",
+      "font": "sans-serif",
+      "depth": 1.32,
+      "shutterFraction": 0.42
+    }
+  ],
+  "walls": [
+    {
+      "after": 525083481,
+      "p": [
+        [151.78, -112.96],
+        [143.56, -119.31],
+        [115, -154.4]
+      ],
+      "height": 3.08,
+      "highSection": 6.3,
+      "gate": "#9d4433",
+      "trees": [
+        [142.14, -118.15],
+        [137.1, -124.37],
+        [126.39, -137.57],
+        [120.72, -144.57]
+      ]
+    }
+  ]
+}

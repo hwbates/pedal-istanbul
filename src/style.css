@@ -1,0 +1,567 @@
+* {
+  box-sizing: border-box;
+}
+html {
+  overflow: hidden;
+}
+body {
+  margin: 0;
+  overflow: hidden;
+  color: #183c40;
+  font: 600 15px system-ui;
+  background: #91cde6;
+}
+#game {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+header,
+nav,
+#location,
+#dash,
+#hint,
+a,
+#load {
+  position: fixed;
+}
+header,
+button,
+#dash,
+#hint,
+#street {
+  background: #fffaf0;
+  color: #153e40;
+  box-shadow: 0 4px 18px #192d362b;
+  border: none;
+}
+header,
+nav,
+#hint,
+#dash {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+header {
+  left: 24px;
+  top: 22px;
+  border-radius: 19px;
+  padding: 10px 20px 10px 14px;
+  font: bold 24px Georgia;
+  letter-spacing: -1px;
+}
+header svg {
+  color: #d35b38;
+}
+small {
+  display: block;
+  font: 750 10px system-ui;
+  letter-spacing: 1.6px;
+  margin-top: 4px;
+}
+nav {
+  right: 24px;
+  top: 22px;
+}
+button {
+  cursor: pointer;
+  border-radius: 50%;
+  width: 50px;
+  height: 50px;
+  display: grid;
+  place-items: center;
+}
+button:hover {
+  background: #ffcb74;
+}
+button svg {
+  width: 23px;
+  stroke: currentColor;
+  stroke-width: 2;
+  fill: none;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+#hint {
+  left: 50%;
+  transform: translateX(-50%);
+  top: 32px;
+  border-radius: 30px;
+  padding: 10px 18px;
+  font-size: 13px;
+  gap: 7px;
+  white-space: nowrap;
+  transition: opacity 0.5s;
+}
+b {
+  padding: 4px 7px;
+  background: #19494a;
+  color: white;
+  border-radius: 6px;
+  margin-left: 4px;
+}
+#location {
+  bottom: 30px;
+  left: 24px;
+  z-index: 2;
+  text-align: center;
+}
+#map {
+  width: 164px;
+  height: 164px;
+  border-radius: 50%;
+  border: 5px solid #fffaef;
+  box-shadow: 0 4px 18px #192d3644;
+  cursor: pointer;
+}
+#street {
+  margin: -10px auto 0;
+  position: relative;
+  padding: 8px 14px;
+  border-radius: 22px;
+  width: max-content;
+  max-width: 230px;
+}
+.large #location {
+  inset: 0;
+  display: grid;
+  place-content: center;
+  background: #102f3ea8;
+}
+.large #map {
+  width: min(80vh, 90vw);
+  height: min(80vh, 90vw);
+  border-radius: 22px;
+}
+#dash {
+  bottom: 32px;
+  right: 24px;
+  border-radius: 22px;
+  gap: 5px;
+  padding: 9px 18px;
+  font-size: 13px;
+}
+strong {
+  font-size: 31px;
+  letter-spacing: -1px;
+}
+#distance {
+  margin-left: 10px;
+  padding: 6px 0 6px 14px;
+  border-left: 1px solid #a2b4ae;
+}
+
+a {
+  bottom: 4px;
+  right: 8px;
+  color: white;
+  text-shadow: 0 1px 4px black;
+  font: 11px system-ui;
+}
+#load {
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: #fffaed;
+  z-index: 4;
+}
+@media (max-width: 1060px) {
+  #hint {
+    top: 106px;
+  }
+}
+@media (max-width: 660px) {
+  #hint {
+    font-size: 10px;
+    gap: 2px;
+  }
+  #map {
+    width: 110px;
+    height: 110px;
+  }
+
+  #dash,
+  #location {
+    bottom: 115px;
+  }
+  header {
+    font-size: 18px;
+    left: 10px;
+  }
+  nav {
+    right: 10px;
+  }
+}
+/* Keep the centre free for street-level detail. */
+body:after {
+  content: "";
+  pointer-events: none;
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  background: linear-gradient(
+    180deg,
+    #1219214a,
+    transparent 18%,
+    transparent 76%,
+    #1017206e
+  );
+}
+header,
+nav,
+#dash,
+#hint,
+a {
+  z-index: 1;
+}
+header,
+#street,
+#dash {
+  background: none;
+  color: #fffdf8;
+  box-shadow: none;
+  text-shadow: 0 1px 5px #101820cc;
+}
+header {
+  padding: 0;
+  font-size: 22px;
+  gap: 8px;
+}
+header svg {
+  width: 34px;
+  color: #ffb64a;
+  filter: drop-shadow(0 1px 4px #0006);
+}
+small {
+  font-size: 9px;
+}
+button {
+  background: #192a30a8;
+  color: #fff;
+  width: 39px;
+  height: 39px;
+}
+button:hover {
+  background: #1b434b;
+}
+button svg {
+  width: 19px;
+}
+nav {
+  gap: 7px;
+}
+#hint {
+  background: #192a30cc;
+  color: white;
+  padding: 7px 14px;
+  top: 24px;
+}
+b {
+  background: #fff9ee;
+  color: #27383c;
+}
+#map {
+  border: 1px solid #fff9;
+  opacity: 0.89;
+  width: 125px;
+  height: 125px;
+}
+body:not(.large) #location {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+#street {
+  text-align: left;
+  padding: 0;
+  font-weight: 750;
+  font-size: 18px;
+}
+#street::after {
+  content: "Balat, Fatih";
+  display: block;
+  font-weight: 500;
+  font-size: 13px;
+  margin-top: 3px;
+}
+.large #street {
+  margin: 12px auto;
+  text-align: center;
+}
+.large #map {
+  opacity: 1;
+}
+#dash {
+  padding: 0;
+  bottom: 42px;
+}
+@media (max-width: 1060px) {
+  #hint {
+    top: 79px;
+  }
+}
+@media (max-width: 660px) {
+  header {
+    font-size: 19px;
+    left: 15px;
+    top: 12px;
+  }
+  nav {
+    top: 14px;
+    right: 15px;
+  }
+  #hint {
+    top: 68px;
+  }
+  #map {
+    width: 86px;
+    height: 86px;
+  }
+  #location {
+    bottom: 21px;
+    left: 12px;
+  }
+  #street {
+    font-size: 15px;
+    max-width: 37vw;
+  }
+  #dash {
+    bottom: 32px;
+    right: 12px;
+    font-size: 11px;
+    display: grid;
+    gap: 1px;
+    grid-template-columns: auto auto;
+    align-items: baseline;
+  }
+  #distance {
+    grid-column: 1/3;
+    border: none;
+    padding: 0;
+    text-align: right;
+  }
+  strong {
+    font-size: 24px;
+  }
+}
+.sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  clip-path: inset(50%);
+  overflow: hidden;
+}
+.clean:not(.large) :is(header, #location, #hint, #dash, nav) {
+  display: none;
+}
+#distance {
+  border: none;
+  padding: 0;
+  margin: 0;
+  font-size: 19px;
+  font-variant-numeric: tabular-nums;
+}
+#distance::before {
+  content: "MESAFE";
+  display: block;
+  font-size: 9px;
+  letter-spacing: 1.5px;
+}
+#dash {
+  text-align: right;
+}
+#dash {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 4px;
+}
+#incline {
+  font-size: 14px;
+  font-weight: 650;
+}
+/* Touch controls. */
+#touch {
+  display: none;
+}
+#hint .taps {
+  display: none;
+}
+.touch {
+  overscroll-behavior: none;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+}
+.touch:not(.large) #touch {
+  display: block;
+}
+.touch #hint .keys {
+  display: none;
+}
+.touch #hint .taps {
+  display: inline;
+}
+.touch #hint {
+  pointer-events: none;
+}
+#steer,
+#pedal,
+#brake,
+#bell {
+  position: fixed;
+  z-index: 1;
+  touch-action: none;
+  background: #192a3080;
+  border: 1px solid #fff7;
+  color: #fff;
+}
+#steer {
+  left: calc(16px + env(safe-area-inset-left));
+  bottom: calc(34px + env(safe-area-inset-bottom));
+  width: min(172px, 42vw);
+  height: 76px;
+  border-radius: 38px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+#steer::before,
+#steer::after {
+  content: "‹";
+  position: absolute;
+  left: 14px;
+  font: 30px system-ui;
+  opacity: 0.8;
+}
+#steer::after {
+  content: "›";
+  left: auto;
+  right: 14px;
+}
+#knob {
+  width: 58px;
+  height: 58px;
+  border-radius: 50%;
+  background: #fff9eedd;
+  box-shadow: 0 2px 10px #0006;
+  z-index: 1;
+}
+#pedal,
+#brake {
+  bottom: calc(34px + env(safe-area-inset-bottom));
+  font: 700 13px system-ui;
+}
+#pedal {
+  right: calc(16px + env(safe-area-inset-right));
+  width: 86px;
+  height: 86px;
+}
+#brake {
+  right: calc(112px + env(safe-area-inset-right));
+  width: 64px;
+  height: 64px;
+}
+#bell {
+  right: calc(35px + env(safe-area-inset-right));
+  bottom: calc(132px + env(safe-area-inset-bottom));
+  width: 48px;
+  height: 48px;
+}
+#pedal.held {
+  background: #ffb64ad9;
+  color: #27383c;
+}
+#brake.held {
+  background: #d35b38d9;
+}
+#bell:active {
+  background: #ffb64ad9;
+}
+/* Thumbs own the bottom corners, so the map and readings move to the top. */
+.touch header {
+  left: calc(15px + env(safe-area-inset-left));
+  top: calc(12px + env(safe-area-inset-top));
+}
+.touch nav {
+  right: calc(15px + env(safe-area-inset-right));
+  top: calc(10px + env(safe-area-inset-top));
+}
+.touch nav button {
+  width: 44px;
+  height: 44px;
+}
+.touch:not(.large) #location {
+  top: calc(64px + env(safe-area-inset-top));
+  bottom: auto;
+  left: calc(12px + env(safe-area-inset-left));
+}
+.touch:not(.large) #map {
+  width: 86px;
+  height: 86px;
+}
+.touch #dash {
+  top: calc(66px + env(safe-area-inset-top));
+  bottom: auto;
+  right: calc(15px + env(safe-area-inset-right));
+}
+.touch a {
+  bottom: calc(4px + env(safe-area-inset-bottom));
+}
+.touch #hint {
+  top: calc(16px + env(safe-area-inset-top));
+  font-size: 12px;
+}
+@media (max-width: 660px) {
+  .touch #hint {
+    top: calc(166px + env(safe-area-inset-top));
+  }
+}
+@media (min-width: 700px) and (min-height: 700px) {
+  .touch #steer {
+    left: calc(28px + env(safe-area-inset-left));
+    bottom: calc(60px + env(safe-area-inset-bottom));
+    width: 220px;
+  }
+  .touch #pedal {
+    right: calc(28px + env(safe-area-inset-right));
+    bottom: calc(60px + env(safe-area-inset-bottom));
+    width: 104px;
+    height: 104px;
+  }
+  .touch #brake {
+    right: calc(148px + env(safe-area-inset-right));
+    bottom: calc(60px + env(safe-area-inset-bottom));
+    width: 78px;
+    height: 78px;
+  }
+  .touch #bell {
+    right: calc(54px + env(safe-area-inset-right));
+    bottom: calc(180px + env(safe-area-inset-bottom));
+    width: 52px;
+    height: 52px;
+  }
+}
+.touch.clean:not(.large) #touch {
+  display: none;
+}
+@media (max-width: 360px) {
+  #steer {
+    width: 118px;
+  }
+}
+#load > div {
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+#progress {
+  display: block;
+  width: min(240px, 60vw);
+  height: 6px;
+  margin: 14px auto 0;
+  accent-color: #d35b38;
+}

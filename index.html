@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="tr">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width,initial-scale=1,viewport-fit=cover"
+    />
+    <title>Pedal İstanbul · Balat</title>
+    <meta
+      name="description"
+      content="Balat’ın yokuşlarında, renkli evlerin arasında ve Haliç kıyısında bisiklet sür. Tarayıcıda açılır; üyelik ya da kurulum gerekmez."
+    />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Pedal İstanbul" />
+    <meta property="og:locale" content="tr_TR" />
+    <meta property="og:title" content="Pedal İstanbul · Balat" />
+    <meta
+      property="og:description"
+      content="Balat’ın yokuşlarında, renkli evlerin arasında ve Haliç kıyısında bisiklet sür. Tarayıcıda açılır; üyelik ya da kurulum gerekmez."
+    />
+    <meta
+      property="og:image"
+      content="https://pedal-istanbul-4529b9.up.flect.run/preview.jpg"
+    />
+    <meta property="og:image:type" content="image/jpeg" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta
+      property="og:image:alt"
+      content="Kiremit Caddesi’nde renkli evlerin arasından inen bisikletin gidonundan görünüm"
+    />
+    <meta name="twitter:card" content="summary_large_image" />
+    <script
+      defer
+      src="https://pulse.dotlabs.dev/p.js"
+      data-website-id="6d54ed48-d1fb-4b3d-9bb1-dfabcaca9f74"
+      data-domains="pedal-istanbul-4529b9.up.flect.run"
+      data-do-not-track="true"
+    ></script>
+  </head>
+  <body>
+    <canvas id="game"></canvas>
+    <header>
+      <svg
+        width="52"
+        height="44"
+        viewBox="0 0 62 44"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="3.5"
+        stroke-linejoin="round"
+        stroke-linecap="round"
+      >
+        <circle cx="13" cy="30" r="10" />
+        <circle cx="49" cy="30" r="10" />
+        <path
+          d="M13 30 24 13 32 30H13M32 30 43 13H24L21 7M16 7H26M49 30 40 4H50"
+        />
+      </svg>
+      <div>Pedal İstanbul<small>BALAT · SERBEST SÜRÜŞ</small></div>
+    </header>
+    <nav>
+      <button id="mapButton" title="Harita (M)" aria-label="Harita">
+        <svg viewBox="0 0 24 24">
+          <path d="m3 5 6-2 6 3 6-2v15l-6 2-6-3-6 2zM9 3v15m6-12v15" />
+        </svg></button
+      ><button id="reset" title="Başa dön (R)" aria-label="Başa dön">
+        <svg viewBox="0 0 24 24"><path d="M4 11a8 8 0 1 1 2 7M4 4v7h7" /></svg>
+      </button>
+    </nav>
+    <div id="hint">
+      <span class="keys"
+        ><b>W</b> Pedal <b>A</b><b>D</b> Dön <b>S</b> Fren / geri
+        <b>Boşluk</b> Zil</span
+      ><span class="taps">Solda yön, sağda pedal ve fren</span>
+    </div>
+    <div id="touch">
+      <div id="steer" role="img" aria-label="Yön: sağa sola kaydır">
+        <div id="knob"></div>
+      </div>
+      <button id="bell" aria-label="Zil">
+        <svg viewBox="0 0 24 24">
+          <path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 21h4M12 5V3" />
+        </svg></button
+      ><button id="brake" aria-label="Fren ve geri">Fren</button
+      ><button id="pedal" aria-label="Pedal">Pedal</button>
+    </div>
+    <div id="location">
+      <canvas id="map" width="480" height="480"></canvas>
+      <div id="street"></div>
+    </div>
+    <div id="dash">
+      <span class="sr"><strong id="speed">0</strong> km/sa</span
+      ><span id="distance">0 m</span
+      ><span id="incline" title="Eğim ve yaklaşık rakım"></span>
+    </div>
+    <a
+      href="https://www.openstreetmap.org/copyright"
+      target="_blank"
+      rel="noopener"
+      >© OpenStreetMap contributors</a
+    >
+    <a href="/CREDITS.txt" target="_blank" rel="noopener" style="right: 174px"
+      >Copernicus DEM</a
+    >
+    <div id="load">
+      <div>
+        Balat hazırlanıyor… <span id="percent">%0</span>
+        <progress id="progress" max="1" value="0"></progress>
+      </div>
+    </div>
+    <script>
+      window.addEventListener("error", () => {
+        const node = document.getElementById("load");
+        if (node)
+          node.textContent =
+            "Sahne açılamadı. WebGL 2 desteğini kontrol edip sayfayı yenile.";
+      });
+      window.addEventListener("unhandledrejection", () => {
+        const node = document.getElementById("load");
+        if (node)
+          node.textContent = "Balat verisi yüklenemedi. Sayfayı yenile.";
+      });
+    </script>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

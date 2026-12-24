@@ -1,0 +1,23 @@
+node_modules/
+dist/
+.DS_Store
+
+# Local hosting, private drafts and generated scouting notes
+/flect.toml
+/.flect/
+/docs/LAUNCH.md
+/data/*-capture.json
+.env
+.env.*
+!.env.example
+.npmrc
+*.key
+*.pem
+*.p12
+*.pfx
+*.log
+*.local
+.vscode/
+.idea/
+coverage/
+/docs/media/*.mp4

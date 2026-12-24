@@ -1,0 +1,171 @@
+# Pedal İstanbul · Teknik notlar
+
+[Ana sayfa](../README.tr.md) · [Kaynaklar](SOURCES.md) · [Katkı rehberi](../CONTRIBUTING.tr.md)
+
+Bu sayfadaki sürüş bağlantıları yerel Vite sunucusunu kullanır. Vite farklı bir port verirse bağlantıdaki 5173 değerini değiştirin.
+
+Three.js ve TypeScript ile masaüstü, tablet ve telefon tarayıcısında serbest sürüş. Node.js 22.12+ ve WebGL 2 gerekir. `npm ci` ardından `npm run dev` çalıştırın. Hazır veri ve dokular projede bulunur. Yerel sunucunun adresini Vite yazdırır.
+
+- [Vodina Caddesi](http://localhost:5173/) ile dar sokaklar, tuğla ve sıva, sahaf, lambalar ve kediler.
+- [Mürselpaşa Caddesi](http://localhost:5173/?road=329582423&segment=3) ile sahil, geniş yol, park etmiş araçlar ve Fener durağı.
+- **W / ↑** pedal, **A D / ← →** yön, **S / ↓** fren ve geri, **boşluk** zil, **M** harita, **R** başa dön, **H** arayüzü gizle. Harita açıkken sürüş durur.
+- **Dokunmatik**: solda yön pedi (kaydırma miktarı dönüşü ayarlar), sağda pedal, fren / geri ve zil. Haritaya dokunmak büyütür, tekrar dokunmak kapatır. Dokunmatik cihazlar hafif görüntüyle (`lite`) açılır; masaüstü görüntüsü için adrese `?full` ekleyin. Kod `src/touch.ts` içindedir.
+
+## Fotoğrafa göre düzenlenen cepheler
+
+[Kiremit Caddesi’ndeki cumbalı evleri](http://localhost:5173/?road=95039314&segment=3) açın. Sağdaki sırada pencere çıkmalarını, kapı renklerini ve basamakların yokuşa nasıl oturduğunu karşılaştırın. Bu evlerin tanımları `data/houses.json` içindedir.
+
+`data/frontages.json` Vodina Caddesi’nde elle yorumlanan cepheleri ve duvarları saklar. Renkler, ölçüler, bina eşleşmeleri, ağaçlar ve duvar hattı yaklaşık seçimlerdir. Dosya görüntü içermez. Otomatik görüntü toplama işlemi yoktur. Elle eklenen kayıtlar OSM işletme sayısına dahil edilmez.
+
+Yeni bir cephe için `fronts` listesinde bina kimliğini, üretimdeki kenar indeksini ve kenarın yerel başlangıç koordinatını belirtin. Mevcut OSM işletmesi için `business` alanına kaynak kimliği girin. `kind` için cafe veya grocery kullanılır. Stil alanları sıva, çerçeve, tente rengi, yazı rengi, yazı tipi ve tente derinliğini belirler. Eşleşen kayıtların adı OSM’den alınır. Kenar veya işletme değişirse üretici uyarır ve genel görünüme döner. `walls` çizgileri cepheye bağlıdır. Duvar koordinatları proje merkezine göre doğu ve güney yönünde metredir. `npm run city` düzenlemeleri uygular.
+
+## OSM işletmeleri
+
+`npm run city -- --osm` OSM haritasını ve işletme kayıtlarını yeniler. Kot verisini önbellekten okur. `npm run city` her iki kaynağı yerel dosyalardan okur. Eşleşmeyi denetlemek için `buildings[].businesses[].source` alanındaki OSM kaydını binanın `id` değeri ve sınırlarıyla karşılaştırın.
+
+scripts/businesses.mjs, shop ve craft etiketleriyle seçili amenity türlerini okur. Bina yoluna doğrudan yazılan kayıtlar aynı OSM kimliğiyle, noktalar tek bir bina alanında kaldığında geometriyle eşleşir. Ortak sınır, çelişen adres, zemin kat dışında açıkça belirtilmiş kat, korunan bina ve yetersiz cephe gibi durumlarda gerçek isim yerleştirilmez. Birden çok işletme aynı cepheyi paylaşabilir. Kapı sırası ve cephe konumu tahminidir. Tabela yazısı için name:tr, name, ardından tür kullanılır. Kayıt yoksa mevcut prosedürel üretim geçerlidir. İşletmenin açık olduğu ayrıca doğrulanmaz.
+
+public/balat.json içindeki buildings[].businesses kaynak kimliğini (source), etiketi (key, kind), türü (label), kayıtlı adı (name) ve varsa konum ile adresi taşır. Bu alanı olmayan dükkânlar kullanıcı referansından veya temsili üretimden gelir. src/businesses.ts tabelaları ortak dokuya çizer.
+
+## Vodina cepheleri ve zemin
+
+[Vodina Caddesi’nde parke taşlarını](http://localhost:5173/?road=95033317&segment=4) inceleyin. Koordinatla belirli bir açıdan başlamak için [Fener İskelesi görünümünü](http://localhost:5173/?lat=41.0307848&lon=28.9525746&heading=39) deneyin. `lat` ve `lon` WGS84 dereceleri, `heading` kuzeyden saat yönünde derecedir.
+
+`data/config.json` içindeki `retail.streets` çarşı kurallarının uygulanacağı cadde adlarını tutar. `adjustments` yerel metre cinsinden yol düğümü ve düzeltme vektörüdür. Vodina kavşağını cephe açıklığına göre 1,06 m doğuya ve 0,87 m kuzeye kaydırdık. Bu görsel bir düzeltmedir. Kaynak OSM dosyası değişmez. `fronts` içindeki bina kimlikleri için stil 0 fırın, 1 sahaf, 2 kahve, 3 atölye seçer. Bunlar temsili dükkânlardır. `depot` geniş cepheye tel kapı ve levha ekler, üretimde giriş koridorunu park yeri ve dubalardan arındırır. `postSpacing` metre cinsindendir.
+
+scripts/retail.mjs cepheyi seçer, kaldırımın bina önüne uzanacağı alanları, masa gruplarını ve dubaları planlar. src/pavers.ts, src/retail.ts ve src/terraces.ts dokuları ve modelleri üretir. Küçük taş ve koyu bant deseni Vodina için stil referansıdır. Sokak Görünümü veya fotoğraflar oyun dosyalarına eklenmez.
+
+## Sokak yaşamı
+
+- [Vodina Caddesi](http://localhost:5173/?road=95033317&segment=3) ve [Vodina’da ters yönde sürüş](http://localhost:5173/?road=95033317&segment=8&reverse) yaya denemeleri için uygundur.
+- [Mürselpaşa](http://localhost:5173/?road=329582423&segment=6&reverse) üzerinden yaklaşan trafiği izleyin. **R** konum ve hareketleri sıfırlar. **M** ile harita açıldığında simülasyon durur.
+
+`npm run city` sırasında scripts/life.mjs sokak kenarlarında yarım metrede bir yürünebilir alan arar. Ağaçları, binaları, sokak mobilyalarını ve kavşakları kontrol eder. Yayalar kısa kaldırımlarda duraklayıp geri döner. Yaya modelleri görseldir. Trafik için OSM yol sınıfı, erişim, genişlik ve tek yön bilgileri kullanılır. Üretici kesişmeyen koridorlara öncelik verir. Araçlar önlerindeki bisiklete, geçiş yapan kedilere ve aynı rotadaki araçlara yol verir. Rota bitince iki uç da oyuncudan 55 metreden uzaktayken başa dönerler. Oyuncu uçta beklerse trafik seyrekleşebilir.
+
+data/config.json içindeki `life.walkDensity` normal sokaklarda rota seçme olasılığını, `life.minDrive` asgari araç güzergâhını ve `life.carSpacing` hedef araç aralığını belirler. Son iki değer metre cinsinden yaklaşık değerlerdir ve en az 30 olmalıdır. Vodina ile yaya yollarında tüm uygun yürüyüş aralıkları kullanılır. Görünüm, hız ve başlangıç konumu seed ile tekrarlanabilir.
+
+## Yokuş ve kedi testi
+
+[Kiremit çıkışı](http://localhost:5173/?road=95039314&segment=0) ve [aynı kesimden iniş](http://localhost:5173/?road=95039314&segment=1&reverse) için W tuşunu eşit süre basılı tutun. [Kiremit'te kedi geçişi](http://localhost:5173/?road=95039314&segment=1) için birkaç saniye durun. R konumu ve zamanlamayı sıfırlar. Yakındaki kediler yalnızca uygun rota varsa ve yaklaşan bisikletin tahmini yolu açıksa yürümeye başlar. Karşı kaldırımda 15–42 saniye dinlenirler.
+
+`npm run city -- --dem` yalnızca yükseklik kaynağını yenileyip şehri yeniden derler. scripts/elevation.mjs, [Copernicus GLO-30](https://registry.opendata.aws/copernicus-dem/) N41 E028 karosunun ilgili bölümünü okur. Yaklaşık 30 m çözünürlüklü yüzey modeli çatı ve bitkileri de içerir. Varsayılan 37 m Gauss yumuşatması ve iç kesimlerde tahmini 4 m düşüm data/config.json içindeki elevation alanından ayarlanır. Kıyı 80 m içinde deniz seviyesine yaklaşır. 8 m oyun ağı ara değerleri taşır. Kapı kotları ve anlık eğimler yaklaşık değerlerdir.
+
+src/terrain.mjs, zeminle aynı üçgenlere böldüğü kaplamaları yükseltir. Bina temelleri çevre boyunca iki metrede bir örneklenir, katlar yatay kalır. Sürüş yönünde 6 m üzerinden eğim hesaplanır. Gösterge yaklaşık rakımı ve eğim yüzdesini verir. Bisiklet dururken kendiliğinden hareket etmez.
+
+## Tekrar üretim
+
+1. `npm run city -- --refresh` OSM ve Copernicus verilerini indirip data/balat.osm.gz, data/balat-dem.json ve public/balat.json dosyalarını yeniler. Normal üretim için ağ gerekmez.
+2. `npm run city` sıkıştırılmış XML'i yerel metre koordinatlarına çevirir. Konumları doğu ve güney yönünde origin noktasına göre kaydeder. Ham OSM kimliklerini korur.
+3. `npm run city -- --trees=100` OSM ağaçlarına 100 ek ağaç yerleştirir. Kalıcı ayar için data/config.json içindeki treeCount alanını düzenleyin. Alternatif dosyaya yazmak için `CITY_OUTPUT=/tmp/balat-test.json npm run city -- --trees=100` kullanın.
+4. `npm test` geçici klasörde iki üretimin birebir aynı olduğunu kontrol eder. Cephe, yol, ağaç, sokak objeleri ve aday panolar için yerleşim kurallarını sınar. `npm run build` varsayılan haritayı tekrar üretir, tip kontrolü yapar ve dist/ klasörünü hazırlar. Derleme sonrasında `npx vite preview` ile açılabilir.
+5. Görsel regresyon için aynı `?road=OSM_WAY_ID&segment=0` bağlantısını önce ve sonra kullanın. Segment sıfırdan başlar. Geçersiz veya engel içindeki başlangıç için varsayılan caddeye dönülür.
+
+AI hizmeti veya anahtar gerekmez. Kalıcı düzenlemeleri üretilen JSON yerine kodda ve data/config.json içinde yapın.
+
+## Üretim kuralları
+
+- scripts/city.mjs yolları, bina poligonlarını, yeşil alanları ve kıyıyı ayırır. Eksik katlar ve renkler için bina kimliği ve seed kullanılır.
+- scripts/frontages.mjs bitişik duvar (0), açık yan duvar (1), sokak cephesi (2) ve cumba (3) ayrımını yapar. architecture.streetRange metre, brickFraction ve bayFraction ise uygun yüzeylere uygulanan olasılıklardır. Sokak levhasındaki ad yakın yol verisinden gelir. Eşleşen OSM isimleri ve türleri otomatik cephe tercihlerine göre önceliklidir.
+- scripts/streets.mjs açıkça belirtilmeyen bazı yol genişliklerini bina açıklıklarına göre daraltır. Clipper ile yol ve kaldırım sınırlarını birleştirir. Uygun sokak kenarlarına kediler, ışıklar, duraklar ve park etmiş araçlar yerleştirir. OSM durak noktası source, hizalanmış model konumu p alanında tutulur.
+- src/buildings.ts detaylı mimariyi 42 metrelik hücrelerde yükler. Yakındaki hücreler 172 m içinde hazırlanır, 210 m ötesinde ayrıntılar serbest bırakılır. Uzak silüetler ve harita verisi bellekte kalır.
+- src/materials.ts kapı, kepenk, vitrin ve tabelalar için ortak doku üretir. src/foliage.ts dalları ve yaprak gruplarını oluşturur. species alanına yeni tür eklenebilir. height ve width metre, colors renk listesi, shape round veya spire olur. Değerler görsel tasarım varsayımlarıdır. source=osm gerçek konumu, source=generated tahmini yerleşimi belirtir. Ek ağaçlar yol kenarına en az 45 cm, bina sınırına en az 1 m ve önceki ağaçlara en az 6 m mesafede aranır.
+- src/bicycle.ts gidon, frenler, kablolar, zil, eldivenler, kollar ve hız göstergesi için ayrı bir 3B sahne hazırlar. src/main.ts bisiklet durduğunda çizim sıklığını sınırlar.
+
+## Panolar
+
+public/balat.json içindeki slots yalnızca incelenecek açık duvarları listeler. Etiketlerden bilinen tarihî, dinî ve bazı kamu yapıları bu listeden çıkarılır. Bu otomatik tahminler görünürlük veya uygunluk garantisi vermez. Hiçbir duvar reklamı etkin değildir. stops[].panel kimliği durağın iki yüzüne bağlanır. src/furniture.ts içinde yerel bir Haliç çizimi kullanılır. Reklam ağı, kullanıcı takibi veya ödeme yoktur.
+
+## Simge yapılar ve camiler
+
+`data/config.json` içindeki `landmarks` alanı OSM kimliğini özel modele bağlar. Örneğin Halil Ağa Çeşmesi ve Tahta Minare Hamamı’nın sokak cephesi `src/vodina.ts` içinde çizilir. Diğer simge yapıların modelleri `src/landmarks.ts`, ortak kubbe, minare, kemer ve çatı parçaları `src/masonry.ts` içindedir. Bina sınırları OSM’den gelir. Yükseklikler, süslemeler ve minare köşeleri tahminidir. Bazı modeller Wikimedia Commons’taki açık lisanslı fotoğraflardan yorumlandı. Yavuz Selim ve Nişancı modelleri fotoğrafla karşılaştırılmadı.
+
+`building=mosque` etiketli diğer yapılar genel cami modelini alır. 260 m² üzerindekiler kubbeli, küçükler kiremit çatılı varsayılır. `roof` (dome, tile, gable), `wall` (stone, brick, plaster), `grid` (kubbe sayısı) ve `minarets: 0` ile tek tek düzeltilebilir. `yard` giriş cephesinin önündeki sokak duvarının metre cinsinden uzaklığıdır ve çarpışmaya katılır. Avlulu iki büyük cami OSM ilişkisinden okunur, avluları dışarıdan kapalı görünür. Üretilmiş ağaçlar simge yapılara 12 metreden fazla yaklaşmaz.
+
+## Renkli evler ve Merdivenli Yokuş
+
+`data/houses.json` Kiremit Caddesi, Usturumca Sokağı ve Merdivenli Yokuşu'ndaki evleri Wikimedia Commons'taki açık lisanslı fotoğraflardan elle yorumlar; fotoğraf içermez. Evler zamanla boyandığı için fotoğraflardan (2020-2025) biri esas alınır. `rows` bir sıra evin sokak cephesini, soldan sağa sırasını ve görece genişliklerini verir. OSM bu sıraları yer yer tek ve girintili bina olarak çizdiği için sınırlar düz cepheye oturtulur, eksik parseller türetilmiş kimlik alır, `remove` birleşen parselleri kaldırır. `houses` tek evleri OSM sınırıyla tanımlar; bunların bina eşleşmesi daha az kesindir.
+
+`look` alanında `bay` cumbanın başlangıcı, bitişi (cephe oranı), çıkıntısı (m), ilk ve son katı ile köşe pahıdır. `top` çatıyı, `balcony` cumba üstü balkonu, `grille` pencere demirini, `ivy` sarmaşığı seçer. `stairs` evlerin önündeki basamakları tanımlar. Bisiklet basamaklara çıkamaz. `scripts/houses.mjs` sınırları yerleştirir, `src/houses.ts` modelleri çizer. Merdivenli sokaklar için aşağıdaki bölüme bakın.
+
+## Vodina Caddesi'nin gerçek binaları
+
+Aşağıdaki cepheler Wikimedia Commons'taki açık lisanslı fotoğraflara bakılarak elle yorumlandı. Fotoğraflar oyuna girmez. Yükseklikler, süslemeler ve cephe genişlikleri tahmindir. Fotoğrafta görünmeyen katlar da tahminle tamamlandı.
+
+| Bina | Dayanak | Not |
+| --- | --- | --- |
+| Tahta Minare Camii ve Halil Ağa Çeşmesi | 2015, 2025 ve 2026 fotoğrafları, OSM adı | Minare yüksekliği orantıdan |
+| Tahta Minare Hamamı sokak cephesi | 11 Nisan tarihli bir fotoğraf, OSM adı | Arkadaki kubbeli kısım fotoğraflanmamış, tahmindir |
+| Vodina’daki fırın sırası | Fırının önünden bir fotoğraf | OSM'deki fırın noktasıyla doğrulandı |
+| Vodina 14, Akçin Sokağı köşesi | 2021 fotoğrafı, kapı numarası | Fotoğraftaki tabela değişmiş olabilir |
+| Çınarlı kesimdeki bitişik cepheler ve karşı köşe | Çınarlı sokak fotoğrafı | Fotoğraf eskidir, bugünkü renkler farklı olabilir |
+| Uzun taş duvarın karşısındaki sıra evler | 2015 fotoğrafı | Eşleşme konumdan çıkarıldı |
+| Taş kabartmalı cephe | 2024 fotoğrafı, OSM adı | Taş kabartmalar sadeleştirildi |
+
+Caddenin kalan binaları genel üreticiden gelir. Sıralar ve evler `data/houses.json` içindedir. `shops` dükkân cephesini, `plates` tabelayı, `gallery` boydan ahşap balkonu, `round` yuvarlak pencereyi açar. Cami, çeşme, hamam ve köşe bina `src/vodina.ts` içinde çizilir. Bu dosya cami ile köşe binanın kenar sırasına dayanır, OSM yenilenince ilgili test uyarır.
+
+## Merdivenli sokaklar
+
+OSM'deki `highway=steps` yolları `scripts/steps.mjs` içinde basamaklara çevrilir. Zemin 15 cm yükseldikçe yeni bir basamak başlar. Genişlik binalara göre daralır, yol ve kaldırıma taşmaz. Bisiklet basamaklara giremez. Yükseklik verisi 8 metrelik ızgaraya oturduğundan basamak sayısı ve dikliği tahmindir. Zemini düz görünen çok kısa merdivenler ve alt geçit merdivenleri çizilmez.
+
+Merdivenli Mektep Sokağı'nın boyalı basamakları, korkuluğu ve duvarları Kasım 2023 ile Şubat 2026 tarihli, konum bilgili Wikimedia Commons fotoğraflarına göre ayarlandı. Merdivenin alt ucundaki köşe yapısı ve Sancaktar Yokuşu ile Akçin Sokağı arasındaki yuvarlak cepheli bina `src/mektep.ts` içindedir. Cephe panosundaki film kareleri kopyalanmadı, yalnız renk blokları olarak ima edildi. Yapı konumdan eşleştirildi. Renk sırası, korkuluk ve genişlik `data/config.json` içindeki `steps.ways` ile değişir.
+
+## Sahil ve T5 tramvayı
+
+Ray hattı, peronlar, iki iskele, Haliç'in iki kıyısı ve vapur rotası OpenStreetMap'ten gelir; `scripts/shore.mjs` bunları `data/shore.json` ayarlarıyla derler. Oyun alanına Balat ve Fener durakları girer. Peron kenarları araca 1,46 m'ye oturtulur, çünkü haritada bir metreye kadar sapma vardır.
+
+`src/trams.mjs` iki yönde birer beş bölmeli aracı yürütür: duraklarda 18 saniye bekler, raydaki bisikletlinin önünde yavaşlayıp durur. `src/tram.ts` aracı, `src/shore.ts` rıhtımı, durakları, iskeleleri, tekneleri, vapuru ve suyu çizer. T5 katenersizdir; bu yüzden direk ve tel yoktur.
+
+Biçim ve renkler Wikimedia Commons fotoğraflarına bakılarak modellendi: T5 tram at Balat station (1), (3), T5 Fener station, T5 Fener, Fener İskelesi, Balat İskelesi. Fotoğraflar dağıtıma girmez. Araç ölçüleri (yaklaşık 33 × 2,65 m), su seviyesi, teknelerin yeri, sefer aralığı ve peron eşyalarının yerleri tahmindir. Karşı kıyının çizgisi gerçektir, yamaçları ve binaları uydurmadır.
+
+## Kat sayıları
+
+`data/neighbourhoods.json` mahalle sınırlarını ve İBB envanterindeki 1–4 ile 5–9 katlı bina sayılarını tutar. Kaynak: İBB Açık Veri Portalı, Mahalle Bazlı Bina Analiz Verisi (2016-2017, [İBB Açık Veri Lisansı](https://data.ibb.gov.tr/license)); mahalle eşleştirmesi [yapiyo.tr](https://yapiyo.tr/veri/istanbul-mahalle-yapi-stoku). Sınırlar OpenStreetMap'tendir. `scripts/floors.mjs` her mahallede 5 kat ve üstü bina oranını bu sayılara eşitler. Hangi binanın yüksek olduğu ve 5–7 kat arasındaki dağılım tahmindir: geniş parsellere öncelik verilir, araya rastlantı katılır. OSM'de katı yazılı, korunan, referanslı ve çarşı caddesindeki binalar değişmez.
+
+## Veri ve görsel kaynaklar
+
+[© OpenStreetMap contributors](https://www.openstreetmap.org/copyright) · [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/). Kaynak kesit data/balat.osm.gz, dönüştürülmüş harita veritabanı public/balat.json. Kaynak URL'si çıktının url alanındadır. Harita veritabanı ODbL 1.0 kapsamındadır.
+
+[Poly Haven CC0](https://polyhaven.com/license) malzemelerinin 1K renk ve normal kaynakları data/materials, HDR dosyası public/materials altında yerel olarak saklanır. Tarayıcı bunlardan üretilen WebP dosyalarını yükler: masaüstünde 1K, telefon ve tablette 512 piksel. Kaynak değişince `npm run textures` çalıştırın (`cwebp` gerekir).
+
+- [Painted Plaster Wall](https://polyhaven.com/a/painted_plaster_wall) ve [Red Brick 03](https://polyhaven.com/a/red_brick_03)
+- [Cobblestone Floor 01](https://polyhaven.com/a/cobblestone_floor_01) ve [Asphalt 02](https://polyhaven.com/a/asphalt_02)
+- [Grass Path 2](https://polyhaven.com/a/grass_path_2) ve [Aerial Grass Rock](https://polyhaven.com/a/aerial_grass_rock)
+- [Kloofendal 48d Partly Cloudy Pure Sky](https://polyhaven.com/a/kloofendal_48d_partly_cloudy_puresky)
+
+## Ziyaret ve sürüş sayımı
+
+Yayındaki sürüm sayfa açılışlarını `pulse.dotlabs.dev` üzerindeki Umami ile sayar (`index.html`). Oyuncu pedala basıp 4 metreyi geçince `ride-start` olayı bir kez gönderilir; sayfa yenilenene kadar tekrarlanmaz (`src/main.ts`). Yerel denemeler ve Do Not Track açık tarayıcılar sayılmaz. Oyun başka bir adrese taşınırsa `index.html` içindeki `data-domains` değerini ve `og:` adreslerini de değiştirin. Bağlantı önizlemesinin görseli `public/preview.jpg` dosyasıdır.
+
+## Kapsam
+
+Kesit Balat'ın idari sınırlarını aşar. Merdivenler, çok parçalı ilişkiler, köprü katmanları ve iç avlular tam işlenmez. Haliç kıyısını kapatma kuralı Balat'a özeldir. Farklı bir bölgeye geçerken bu kuralı, harita ölçeğini ve başlangıç yolunu kontrol edin. Binalar yaklaşık temsillerdir. Görsel süsler ve kediler çarpışma nesnesi değildir. Araç, yaya ve kedi konumları kurallarla üretilir. Kavşak sinyalleri ve yollar arasında dönüşler modellenmez.
+
+produced using Copernicus WorldDEM-30 © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved.
+
+### Cephe üretimi
+
+`npm run city` komutu işletme ve referans eşleştirmesinden sonra `src/facades.mjs` ile her bina için bir `facade` kaydı üretir. İşlem OSM kimliği ve harita tohumuna göre tekrarlanabilir. Yakındaki girişler arasından 16 m içindeki en yakın iki dükkânın tabela rengi ve tente tipi yeni seçimden çıkarılır. Kayıtlı işletme adları ve `data/frontages.json` içindeki özel cepheler korunur. Eksik mimari ayrıntılar görsel tahmindir. Pencere aralığı ve kapı yüksekliği hesabı aynı `bayCount` işlevini kullanır.
+
+Malzeme tanımları `finishes` içinde doku adı, metre cinsinden tekrar aralığı, normal şiddeti ve boyama seçeneğiyle tutulur. Her yüzeyin yerel 1K renk, OpenGL normal ve ARM haritası vardır. ARM dosyasının kırmızı kanalı ortam gölgesi, yeşil kanalı pürüzlülük için kullanılır. Yüzeyler metalik değildir. Ek [Poly Haven](https://polyhaven.com/license) malzemeleri [Worn Cracked Plaster](https://polyhaven.com/a/worn_cracked_plaster), [Old Stone Wall 02](https://polyhaven.com/a/old_stone_wall_02) ve [Weathered Plank Siding](https://polyhaven.com/a/weathered_plank_siding) setlerinden gelir.
+
+### Pencere, kemer ve vitrin geometrisi
+
+`src/facades.mjs` her bina için metre cinsinden pencere girintisi (`reveal`) ve hedef vitrin derinliği (`interior`) üretir. `arch`, koruma kaydı olmayan ve dükkân olarak kullanılmayan girişlerde kemeri seçer. `src/apertures.mjs` bina sınırına göre derinliği kısaltır ve açıklıkları duvar ağından çıkarır. 3,5 cm'den dar girintilerde düz yüzey korunur. Vitrin derinliği 24 cm'den, genişliği 76 cm'den azsa iç donanım üretilmez. `src/recess.ts` söveleri, kemer taşlarını ve üst camı oluşturur. `src/shopRoom.ts` camla arka dekor arasına tezgâh, raf, lamba ve ürün yerleştirir. İç mekânlar dışarıdan izlenir, çarpışma sınırı bina poligonudur.
+
+### Ağaçlar ve güneş
+
+`data/config.json` içindeki `species` kayıtlarında `fork` dallanmanın başladığı yüksekliğin ağaç boyuna oranı, `density` dal sayısı çarpanı, `warmth` ise yaprakların kehribar tonuna yaklaşma oranıdır. Her alan alt ve üst sınır içerir. `src/canopy.mjs` taç biçimini harita tohumu ve ağaç kimliğinden türetir. `npm run city` ağaç profillerini ve gün ışığı yönünü yeniden üretir. Ağaç geometrisi sürüş sırasında 48 metrelik hücreler hâlinde yüklenir.
+
+`daylight.azimuth` kuzeyden saat yönünde, `altitude` ufuktan yukarı derece cinsindendir. `direct` güneş şiddetini, `ambient` çevre ışığını ve `haze` havadaki ışık saçılımını belirler. Bunlar sabit sanat yönetimi ayarlarıdır. Yapraklar ile gidon aynı güneş gölge haritasını kullanır. Tam görüntüdeki düşük çözünürlüklü ışık saçılımını devre dışı bırakıp daha küçük bir gölge haritasıyla sürmek için adres parametrelerine `lite` eklenebilir.
+
+### Ağaç altı ve rüzgâr
+
+`data/config.json` içindeki `vegetation` değerleri 0–3 aralığındadır. `wind` esintinin şiddetini, `shrubs` çalı adaylarının sayısını, `tufts` ot sıklığını ve `litter` dökülmüş yaprak yoğunluğunu ayarlar. Değişiklikten sonra `npm run city` çalıştırılır. `scripts/understory.mjs` her ağacın konumuna göre toprak alanı ve çevredeki bitki kümelerini belirler. Kaldırım ağaçlarında taş çerçeve kullanılır. Çalılar ve ot kümeleri temsili yerleşimlerdir. `src/understory.ts` yakın hücrelerde bitki geometrisini oluşturur. Rüzgâr yaprak ve ot uçlarını GPU üzerinde hareket ettirir. Önbellekteki gölgeler bitkilerin dinlenme konumunu kullanır.
+
+### Zemin aşınması
+
+`src/weathering.ts` yükleme sırasında yol, mazgal ve kaldırım geometrisinden ortak bir 2048 × 2048 doku üretir. Kırmızı kanal kenarlardaki tozu, yeşil tekerlek izlerini, mavi mazgal çevresindeki koyulaşmayı belirler. İkinci dokuda iki ölçekte yüzey değişimi ve asfalta özgü çatlaklar bulunur. Desenleri yeniden üretmek için şehir tohumu kullanılır. `src/pavers.ts` taş kırıklarını ve kabartma haritasını oluşturur. `src/world.ts` granit yolların bordürlerine farklı genişliklerde pah verir. Örnek rotalar `?road=95033317&segment=4` (Vodina) ve `?road=91597572&segment=1` (Beyceğiz).
+
+### Duvar dipleri
+
+`src/patina.ts` cephe ve taş duvar malzemelerine yerel arazi yüksekliğine bağlı nem ve yosun ekler. Düşey yağmur izleri yüzey yönü ve gürültü dokusundan hesaplanır. Dökülme yalnızca kireç sıva ve eski sıvada etkinleşir. Etkiler görsel tahmindir. `src/understory.ts` kaldırım sınırlarına kısa ot kümeleri yerleştirir. Geometrileri yakındaki hücrelerde üretilir. Otların yoğunluğu `vegetation.tufts`, hareketi `vegetation.wind` ile ayarlanır.

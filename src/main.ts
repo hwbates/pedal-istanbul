@@ -1,0 +1,455 @@
+import { shoreEdges } from "./shore";
+import { yards } from "./landmarks";
+import { stairEdges } from "./houses";
+import { stepEdges } from "./steps";
+import { fountainEdges } from "./vodina";
+import { riderLight, streetLight } from "./light";
+import { grade, heightAt, advance } from "./terrain.mjs";
+import { blocked } from "./math.mjs";
+import { HDRLoader } from "three/addons/loaders/HDRLoader.js";
+import { bicycle } from "./bicycle";
+import * as T from "three";
+import { world, type City, type P } from "./world";
+import { inside, near } from "./math.mjs";
+import { cityData } from "./progress";
+import { coarse, lite } from "./quality";
+import { touchControls } from "./touch";
+import "./style.css";
+const el = (id: string) => document.getElementById(id)!;
+const city: City = await cityData("/balat.json", 4131146);
+const terrain = city.terrain;
+let pitch = 0;
+let counted = false;
+const renderer = new T.WebGLRenderer({ canvas: el("game"), antialias: true });
+const scene = new T.Scene(),
+  cam = new T.PerspectiveCamera(74, 1, 0.055, 260);
+const cockpit = new T.Scene();
+cockpit.add(cam, new T.HemisphereLight(0xecf6ff, 0xffdeba, 1.85));
+const keyLight = new T.DirectionalLight(0xffefd6, 2.54);
+keyLight.position.fromArray(city.daylight.direction);
+cockpit.add(keyLight);
+
+const ride = bicycle(cam);
+let dirty = true;
+function resize() {
+  dirty = true;
+  // innerWidth grows with overflowing content on phones; the canvas box does not.
+  const { clientWidth: width, clientHeight: height } = renderer.domElement;
+  if (!width || !height) return;
+  renderer.setPixelRatio(
+    Math.min(
+      devicePixelRatio,
+      lite ? (coarse ? 1.5 : 1) : 1.35,
+      Math.sqrt(2200000 / (width * height)),
+    ),
+  );
+  renderer.setSize(width, height, false);
+  cam.aspect = width / height;
+  cam.updateProjectionMatrix();
+}
+resize();
+window.onresize = resize;
+scene.background = new T.Color("#89cef2");
+scene.fog = new T.FogExp2("#e4e6eb", 0.0092);
+scene.add(new T.HemisphereLight(0xdceaff, 0xdbcbc3, city.daylight.ambient));
+const sun = new T.DirectionalLight(0xffe9c8, city.daylight.direct);
+const direction = new T.Vector3().fromArray(city.daylight.direction);
+const renderStreet = lite
+  ? () => renderer.render(scene, cam)
+  : streetLight(renderer, cam, sun, direction, city.daylight.haze);
+scene.add(sun, sun.target);
+const illuminateBike = riderLight(cockpit, cam, sun);
+sun.castShadow = true;
+Object.assign(sun.shadow.camera, {
+  left: -36,
+  right: 36,
+  top: 36,
+  bottom: -36,
+  near: 1,
+  far: 190,
+});
+const resolution = Math.min(
+  renderer.capabilities.maxTextureSize,
+  lite ? 1536 : 2560,
+);
+sun.shadow.mapSize.setScalar(resolution);
+const texel = 72 / resolution;
+const sunRight = new T.Vector3()
+  .crossVectors(new T.Vector3(0, 1, 0), direction)
+  .normalize();
+const sunUp = new T.Vector3().crossVectors(direction, sunRight);
+const shadowAnchor = new T.Vector3();
+sun.shadow.normalBias = 0.013;
+sun.shadow.bias = -0.000055;
+sun.shadow.radius = 1.42;
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.autoUpdate = false;
+renderer.shadowMap.type = T.PCFShadowMap;
+const sky = await new HDRLoader().loadAsync("/materials/sky.hdr");
+sky.mapping = T.EquirectangularReflectionMapping;
+const { resetLife, animate, hit, update } = await world(city, scene, sky);
+scene.background = sky;
+scene.backgroundIntensity = 1.57;
+scene.backgroundRotation.y = 1.5;
+const params = new URLSearchParams(location.search);
+const defaultRoad = city.roads.find((r) => r.id === city.start)!;
+let road =
+  city.roads.find(
+    (r) => r.id === Number(params.get("road")) && r.p.length >= 3,
+  ) ?? defaultRoad;
+let segment = Math.min(
+  road.p.length - 2,
+  Math.max(0, Math.floor(Number(params.get("segment") ?? 1) || 0)),
+);
+const segments = city.roads.flatMap((r) =>
+  r.p.slice(1).map((b, i) => ({ r, a: r.p[i], b })),
+);
+const barriers = [
+  ...yards(city.buildings),
+  ...stairEdges(city),
+  ...stepEdges(city),
+  ...shoreEdges(city),
+  ...fountainEdges(city),
+];
+const blocks = city.buildings.map(({ p }) => ({
+  p,
+  x: Math.min(...p.map((a) => a[0])),
+  X: Math.max(...p.map((a) => a[0])),
+  z: Math.min(...p.map((a) => a[1])),
+  Z: Math.max(...p.map((a) => a[1])),
+}));
+let x = 0,
+  z = 0,
+  angle = 0,
+  v = 0,
+  d = 0,
+  turn = 0,
+  large = false,
+  last = 0;
+const keys = new Set<string>();
+const [longitude, latitude] = city.origin;
+const anchor: P = [
+  (Number(params.get("lon")) - longitude) *
+    111320 *
+    Math.cos((latitude * Math.PI) / 180),
+  (latitude - Number(params.get("lat"))) * 111132,
+];
+function reset() {
+  dirty = true;
+
+  const a = road.p[segment],
+    b = road.p[segment + (params.has("reverse") && segment > 0 ? -1 : 1)];
+  x = a[0];
+  z = a[1];
+
+  angle =
+    Math.atan2(b[0] - x, z - b[1]) +
+    (params.has("reverse") && segment === 0 ? Math.PI : 0);
+  if (anchor.every(Number.isFinite) && canRide(anchor)) {
+    [x, z] = anchor;
+    const heading = Number(params.get("heading"));
+    if (Number.isFinite(heading)) angle = (heading * Math.PI) / 180;
+  }
+  resetLife(x, z);
+  pitch = Math.atan(grade(terrain, x, z, angle));
+  v = d = turn = 0;
+  el("hint").style.opacity = "1";
+  if (large) toggle();
+}
+let audio: AudioContext;
+function bell() {
+  audio ??= new AudioContext();
+  if (audio.state === "suspended") void audio.resume();
+  for (const f of [1240, 1860, 2480]) {
+    const o = audio.createOscillator(),
+      g = audio.createGain();
+    o.frequency.value = f;
+    g.gain.value = 0.08;
+    g.gain.exponentialRampToValueAtTime(0.0001, audio.currentTime + 0.85);
+    o.connect(g).connect(audio.destination);
+    o.start();
+    o.stop(audio.currentTime + 0.9);
+  }
+}
+const touch = touchControls(() => (dirty = true), bell);
+const map = el("map") as HTMLCanvasElement;
+function toggle() {
+  dirty = true;
+  large = document.body.classList.toggle("large");
+  map.width = map.height = large ? 1400 : 480;
+  keys.clear();
+  touch.release();
+}
+el("mapButton").onclick = el("location").onclick = toggle;
+el("reset").onclick = reset;
+window.onkeydown = (e) => {
+  if (e.ctrlKey || e.metaKey || e.altKey || e.repeat) return;
+  if (e.code === "KeyH") document.body.classList.toggle("clean");
+  keys.add(e.code);
+  if (e.code === "KeyM" || (e.code === "Escape" && large)) toggle();
+  if (e.code === "KeyR") reset();
+  if (e.code === "Space") {
+    e.preventDefault();
+    bell();
+  }
+};
+window.onkeyup = (e) => {
+  dirty = true;
+  keys.delete(e.code);
+};
+window.onblur = () => {
+  keys.clear();
+  touch.release();
+  dirty = true;
+  v = 0;
+};
+const [left, top, right, bottom] = city.box;
+function canRide(p: P) {
+  const [a, b] = p;
+  if (
+    city.terraces.some(({ p: [x, z], angle }) => {
+      const u = (a - x) * Math.cos(angle) - (b - z) * Math.sin(angle),
+        v = (a - x) * Math.sin(angle) + (b - z) * Math.cos(angle);
+      return u > -1.14 && u < 1.7 && Math.abs(v) < 0.62;
+    }) ||
+    city.walls.some((w) =>
+      w.p.some((q, i) => i && near(p, q, w.p[i - 1]) < 0.48),
+    ) ||
+    barriers.some(([u, v]) => near(p, u, v) < 0.6) ||
+    blocked(city, p) ||
+    city.posts.some(([x, z]) => (x - a) ** 2 + (z - b) ** 2 < 0.27 ** 2) ||
+    a < left ||
+    a > right ||
+    b < top ||
+    b > bottom ||
+    city.water.some((poly) => inside(p, poly))
+  )
+    return false;
+  if (
+    blocks.some(
+      (o) =>
+        a > o.x - 0.4 &&
+        a < o.X + 0.4 &&
+        b > o.z - 0.4 &&
+        b < o.Z + 0.4 &&
+        (inside(p, o.p) ||
+          o.p.some((q, j) => near(p, q, o.p[(j + 1) % o.p.length]) < 0.38)),
+    )
+  )
+    return false;
+  return !city.trees.some((t) => Math.hypot(a - t.p[0], b - t.p[1]) < 0.5);
+}
+const base = document.createElement("canvas");
+base.width = base.height = 3000;
+const ctx = base.getContext("2d")!;
+ctx.translate(1500, 1500);
+ctx.scale(2, 2);
+ctx.fillStyle = "#e8dfcd";
+ctx.fillRect(-750, -750, 1500, 1500);
+function path(p: P[]) {
+  ctx.beginPath();
+  p.forEach(([a, b]) => ctx.lineTo(a, b));
+}
+for (const polys of [city.water, city.parks, city.buildings.map((b) => b.p)]) {
+  ctx.fillStyle =
+    polys === city.water
+      ? "#76bac4"
+      : polys === city.parks
+        ? "#a5c88b"
+        : "#c4b8a9";
+  for (const p of polys) {
+    path(p);
+    ctx.fill();
+  }
+}
+ctx.strokeStyle = "#fffdf4";
+ctx.lineJoin = "round";
+for (const r of city.roads) {
+  path(r.p);
+  ctx.lineWidth = r.width + 1;
+  ctx.stroke();
+}
+ctx.strokeStyle = "#6d5bb0";
+ctx.lineWidth = 2;
+for (const line of city.tram.tracks) {
+  path(line);
+  ctx.stroke();
+}
+const c = map.getContext("2d")!;
+function hud() {
+  const k = map.width / 2,
+    s = large ? 1 : 3;
+  c.setTransform(1, 0, 0, 1, k, k);
+  c.fillStyle = "#decfb5";
+  c.fillRect(-k, -k, k * 2, k * 2);
+  c.drawImage(
+    base,
+    (-750 - (large ? 0 : x)) * s,
+    (-750 - (large ? 0 : z)) * s,
+    1500 * s,
+    1500 * s,
+  );
+  if (large) {
+    c.font = "bold 23px system-ui";
+    c.textAlign = "center";
+    c.lineWidth = 6;
+    c.strokeStyle = "#fffaf1";
+    c.fillStyle = "#374745";
+    const labels: P[] = [];
+    for (const r of city.roads) {
+      const a = r.p[0],
+        b = r.p.at(-1)!,
+        m = r.p[Math.floor(r.p.length / 2)];
+      if (
+        !r.name ||
+        Math.hypot(a[0] - b[0], a[1] - b[1]) < 95 ||
+        labels.some(
+          (p) => Math.abs(m[0] - p[0]) < 215 && Math.abs(m[1] - p[1]) < 65,
+        )
+      )
+        continue;
+      labels.push(m);
+      c.strokeText(r.name, ...m);
+      c.fillText(r.name, ...m);
+    }
+    c.translate(x, z);
+  }
+  c.rotate(angle);
+  c.fillStyle = "#ec5627";
+  c.strokeStyle = "white";
+  c.lineWidth = 7;
+  c.beginPath();
+  c.moveTo(0, -35);
+  c.lineTo(24, 23);
+  c.lineTo(0, 14);
+  c.lineTo(-24, 23);
+  c.closePath();
+  c.stroke();
+  c.fill();
+  let best = 22,
+    name = "Balat";
+  for (const { r, a, b } of segments) {
+    if (!r.name) continue;
+    const dist = near([x, z], a, b);
+    if (dist < best || (dist === best && r.id === road.id)) {
+      name = r.name;
+      best = dist;
+    }
+  }
+  el("street").textContent = name;
+  const incline = Math.round(grade(terrain, x, z, angle) * 100);
+  el("incline").textContent =
+    (incline > 0 ? "↗ " : incline < 0 ? "↘ " : "→ ") +
+    "%" +
+    Math.abs(incline) +
+    " · " +
+    Math.round(heightAt(terrain, x, z)) +
+    " m";
+  el("speed").textContent = String(Math.round(Math.abs(v) * 3.6));
+  el("distance").textContent =
+    d < 1000 ? Math.floor(d) + " m" : (d / 1000).toFixed(2) + " km";
+}
+const key = (a: string, b: string) => Number(keys.has(a) || keys.has(b));
+let lastHud = -200;
+document.addEventListener("visibilitychange", () => {
+  last = performance.now();
+  dirty = true;
+});
+function frame(now: number) {
+  const held = keys.size > 0 || touch.active;
+  const idle = !held && Math.abs(v) < 0.01 && Math.abs(turn) < 0.0001;
+  if (document.hidden || (!dirty && idle && now - last < 40)) {
+    requestAnimationFrame(frame);
+    return;
+  }
+  const dt = Math.min(0.1, (now - last) / 1000);
+  last = now;
+  const moving = !large && animate(dt, x, z, v, angle);
+  if (!dirty && !moving && (large || idle)) {
+    requestAnimationFrame(frame);
+    return;
+  }
+  const refreshHud = dirty;
+  dirty = false;
+  const pedal = key("KeyW", "ArrowUp") || touch.pedal,
+    brake = key("KeyS", "ArrowDown") || touch.brake;
+  if (!large) {
+    const steer = T.MathUtils.clamp(
+      key("KeyD", "ArrowRight") - key("KeyA", "ArrowLeft") + touch.steer,
+      -1,
+      1,
+    );
+    turn = T.MathUtils.damp(turn, steer, 10, dt);
+    angle += turn * dt * 1.55;
+    const slope = grade(terrain, x, z, angle);
+    pitch = T.MathUtils.damp(pitch, Math.atan(slope), 7, dt);
+    v = advance(v, slope, pedal, brake, dt);
+    const n = Math.ceil((Math.abs(v) * dt) / 0.15) || 1;
+    for (let i = 0; i < n; i++) {
+      const p: P = [
+        x + (Math.sin(angle) * v * dt) / n,
+        z - (Math.cos(angle) * v * dt) / n,
+      ];
+      if (Math.abs(v) < 0.01) break;
+      if (hit(p) || !canRide(p)) {
+        v = 0;
+        break;
+      }
+      [x, z] = p;
+      d += (Math.hypot(1, slope) * Math.abs(v) * dt) / n;
+    }
+    if (d > 4) el("hint").style.opacity = "0";
+    // One anonymous count per visit, once the player has pedalled off.
+    if (!counted && pedal && d > 4) {
+      counted = true;
+      (window as { umami?: { track(event: string): unknown } }).umami?.track(
+        "ride-start",
+      );
+    }
+  }
+  update(x, z);
+  const elevation = heightAt(terrain, x, z);
+  cam.position.set(x, elevation + 1.66 + Math.sin(d * 2) * 0.012, z);
+  cam.rotation.set(pitch - 0.108, -angle, -turn * v * 0.009, "YXZ");
+  ride(turn, d, !!brake, v);
+  if (
+    sun.target.position.distanceTo(cam.position) > 8 ||
+    !renderer.info.render.frame
+  ) {
+    // Snap in light space to keep small patches of light fixed as we ride.
+    shadowAnchor.set(x, elevation, z);
+    for (const axis of [sunRight, sunUp]) {
+      const projection = axis.dot(shadowAnchor);
+      shadowAnchor.addScaledVector(
+        axis,
+        Math.round(projection / texel) * texel - projection,
+      );
+    }
+    sun.target.position.copy(shadowAnchor);
+    sun.position.copy(shadowAnchor).addScaledVector(direction, 90);
+    renderer.shadowMap.needsUpdate = true;
+  }
+  if (
+    refreshHud ||
+    (now - lastHud > 80 &&
+      (held || Math.abs(v) > 0.01 || el("speed").textContent !== "0"))
+  ) {
+    hud();
+    lastHud = now;
+  }
+  cam.updateMatrixWorld(true);
+  renderer.autoClear = true;
+  renderStreet(scene);
+  illuminateBike();
+  renderer.autoClear = false;
+  renderer.clearDepth();
+  renderer.render(cockpit, cam);
+  requestAnimationFrame(frame);
+}
+if (!canRide(road.p[segment])) {
+  road = defaultRoad;
+  segment = 1;
+}
+reset();
+frame(performance.now());
+el("load").remove();
