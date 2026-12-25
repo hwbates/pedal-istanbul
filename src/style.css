@@ -716,6 +716,7 @@ body:has(#orderStatus:not([hidden])) #hint {
     padding: 6px 10px;
   }
 }
+#roles,
 #pairDialog {
   width: min(390px, 94vw);
   padding: 22px;
@@ -724,16 +725,20 @@ body:has(#orderStatus:not([hidden])) #hint {
   background: #f9f5e9;
   color: #153e40;
 }
+#roles::backdrop,
 #pairDialog::backdrop {
   background: #0b202988;
   backdrop-filter: blur(4px);
 }
+#rolesTitle,
 #pairTitle {
   font-size: 21px;
 }
+#roles p,
 #pairDialog p {
   font: 500 14px/1.5 system-ui;
 }
+#roles button,
 #pairDialog button,
 #invitation {
   width: 100%;
@@ -745,6 +750,7 @@ body:has(#orderStatus:not([hidden])) #hint {
   background: #14383b;
   color: #fff;
 }
+#roles button:hover,
 #pairDialog button:hover {
   background: #00756a;
 }
@@ -861,4 +867,55 @@ body:has(#orderStatus:not([hidden])) #hint {
     700 20px ui-monospace,
     monospace;
   letter-spacing: 3px;
+}
+#roles #rolesClose {
+  background: white;
+  color: #153e40;
+}
+#roleList {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0 9px;
+  margin-top: 6px;
+}
+#roleList button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+}
+#roleList i {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  border: 2px solid #fff9;
+  background: #16a59f;
+}
+#roleList [data-role="sarman"] i {
+  background: linear-gradient(90deg, #d98a3f 45%, #a85a20 45% 60%, #d98a3f 60%);
+}
+#roleList [data-role="tekir"] i {
+  background: linear-gradient(90deg, #a08c74 45%, #3a3029 45% 60%, #a08c74 60%);
+}
+#roleList [data-role="smokin"] i {
+  background: linear-gradient(#1d1c1e 60%, #f3efe6 60%);
+}
+#game {
+  touch-action: none;
+}
+#view,
+.cat #jobs,
+.touch.cat nav #jobs,
+.large :is(#view, #role),
+#hint :is(.prowl, .pads),
+.cat #hint :is(.keys, .taps),
+.touch.cat #hint .prowl {
+  display: none;
+}
+.cat:not(.large) #view {
+  display: grid;
+}
+.cat:not(.touch) #hint .prowl,
+.touch.cat #hint .pads {
+  display: inline;
 }

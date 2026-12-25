@@ -57,12 +57,15 @@ export function attachRooms(server) {
       }
       if (
         !Array.isArray(data) ||
-        data.length !== 4 ||
+        // A bicycle sends four numbers, a cat its height and coat as well.
+        (data.length !== 4 && data.length !== 6) ||
         !data.every(Number.isFinite) ||
         Math.abs(data[0]) > 750 ||
         Math.abs(data[1]) > 750 ||
         Math.abs(data[2]) > 1e6 ||
-        Math.abs(data[3]) > 25
+        Math.abs(data[3]) > 25 ||
+        (data.length === 6 &&
+          (Math.abs(data[4]) > 200 || ![1, 2, 3].includes(data[5])))
       )
         return client.close(1008);
       client.last = data;

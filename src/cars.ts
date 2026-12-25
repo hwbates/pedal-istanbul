@@ -4,6 +4,7 @@ import * as T from "three";
 import { fleet, kinds, type Kind } from "./fleet";
 import { lite } from "./quality";
 import type { City } from "./world";
+import type { Lid } from "./perch";
 
 // Most cars in the city are white, grey or black.
 const paints = [
@@ -46,6 +47,32 @@ function dressed(variant: number, place: number) {
 }
 type Dressed = ReturnType<typeof dressed>;
 
+/** How high a car is along its middle, read from its model. */
+function outline(geo: T.BufferGeometry) {
+  const CELLS = 44,
+    reach = 2.64,
+    top = new Float32Array(CELLS);
+  const pos = geo.getAttribute("position"),
+    index = geo.index!;
+  const [a, b, c, p] = [0, 1, 2, 3].map(() => new T.Vector3());
+  for (let i = 0; i < index.count; i += 3) {
+    [a, b, c].forEach((v, k) => v.fromBufferAttribute(pos, index.getX(i + k)));
+    for (let u = 0; u <= 8; u++)
+      for (let w = 0; w <= 8 - u; w++) {
+        p.copy(a)
+          .multiplyScalar(1 - (u + w) / 8)
+          .addScaledVector(b, u / 8)
+          .addScaledVector(c, w / 8);
+        if (Math.abs(p.x) > 0.5) continue;
+        const k = Math.floor(((p.z + reach) / (2 * reach)) * CELLS);
+        if (k >= 0 && k < CELLS) top[k] = Math.max(top[k], p.y);
+      }
+  }
+  // Bumpers curve away; nobody stands on their lower half.
+  return (along: number) =>
+    top[Math.floor(((along + reach) / (2 * reach)) * CELLS)] ?? 0;
+}
+
 export async function parking(
   city: City,
   scene: T.Scene,
@@ -64,6 +91,20 @@ export async function parking(
     car,
     look: dressed(car.style, i * 31 + car.phase),
   }));
+
+  const lids = Object.fromEntries(
+    kinds.map((kind) => [kind, outline(models[kind].far)]),
+  ) as Record<Kind, ReturnType<typeof outline>>;
+  const lots: Lid[] = parked.map(({ p: [x, z], look }, i) => ({
+    x,
+    z,
+    angle: city.cars[i].angle,
+    lid: lids[look.kind],
+  }));
+  // These follow the cars that drive.
+  const roofs: Lid[] = traffic.map(({ car, look }) =>
+    Object.assign(car, { lid: lids[look.kind] }),
+  );
 
   function batch(kind: Kind, near: boolean, room: number, still: boolean) {
     const { mat, near: fine, far } = models[kind];
@@ -124,14 +165,17 @@ export async function parking(
     shownZ = Infinity;
   return {
     active,
+    lots,
+    roofs,
     reset(x: number, z: number) {
       for (const lane of lanes) lane.reset(x, z);
     },
     hit(from: [number, number], to: [number, number], heading: number) {
       return active.some((car) => blocks(car, from, to, heading));
     },
-    tick(dt: number, x: number, z: number, pets: T.Vector3[]) {
-      for (const lane of lanes) lane.tick(dt, x, z, pets);
+    /** `aboard`: the player sits on a car, which need not wait for them. */
+    tick(dt: number, x: number, z: number, pets: T.Vector3[], aboard = false) {
+      for (const lane of lanes) lane.tick(dt, x, z, pets, aboard);
       shadows.count = 0;
       const size = new T.Vector3(3.29, 1, 6.1);
       for (const pair of Object.values(moving)) for (const b of pair) b.clear();

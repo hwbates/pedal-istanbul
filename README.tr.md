@@ -22,6 +22,8 @@ Yerelde iki sekmeyle denemek için `npm run dev` yeterli. Aynı ağda iki cihaz 
 | [Kiremit çıkışı](https://pedal-istanbul-4529b9.up.flect.run/?road=95039314&segment=0) · [inişi](https://pedal-istanbul-4529b9.up.flect.run/?road=95039314&segment=1&reverse) | Eğim farkını hissetmek için aynı yolu iki yönde sür |
 | [Mürselpaşa Caddesi](https://pedal-istanbul-4529b9.up.flect.run/?road=329582423&segment=3) | Haliç kıyısından Fener yönüne git |
 
+**Kedi olarak dolaşmak** için kedi simgesine tıkla veya C'ye bas. Sarman, tekir ya da smokin seç. W yürür, Shift koşar, boşluk arabaların, masaların ve duvarların üstüne zıplar, E miyavlar, V kedinin gözünden bakar. Resmi sürükleyerek etrafına bakabilirsin.
+
 **Klavye** — W/↑ pedal, A/D veya ←/→ yön, S/↓ fren ve geri, boşluk zil. M haritayı açar ve sürüşü duraklatır. N sesi kapatır ve açar. R seçtiğin başlangıca döndürür. H arayüzü gizler veya geri getirir.
 
 **Dokunmatik** — Soldaki pedi kaydırarak yön ver. Sağdan pedal, fren ve zili kullan. Haritayı büyütmek veya kapatmak için üzerine dokun. Dokunmatik girişin öncelikli olduğu cihazlarda [hafif sürüm](https://pedal-istanbul-4529b9.up.flect.run/?lite) açılır. [Tam ayrıntılı görünümü](https://pedal-istanbul-4529b9.up.flect.run/?full) de deneyebilirsin.

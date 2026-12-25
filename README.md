@@ -22,6 +22,8 @@ Use `npm run dev` for two tabs. For two devices on the same network, run `npm ru
 | [Kiremit uphill](https://pedal-istanbul-4529b9.up.flect.run/?road=95039314&segment=0) · [downhill](https://pedal-istanbul-4529b9.up.flect.run/?road=95039314&segment=1&reverse) | Try the same stretch in both directions and feel the grade |
 | [Mürselpaşa Caddesi](https://pedal-istanbul-4529b9.up.flect.run/?road=329582423&segment=3) | Follow the waterfront towards Fener |
 
+**Roam as a cat** by clicking the cat icon or pressing C. Pick a ginger, tabby or tuxedo coat. W walks, Shift runs, Space jumps onto cars, tables and walls, E meows and V looks through the cat's eyes. Drag the picture to look around.
+
 **Keyboard** — W/↑ pedals, A/D or ←/→ steer, S/↓ brakes then reverses. Space rings the bell. M toggles the map and pauses the ride. N turns the sound off and on. R restarts at your chosen location. H hides or restores the interface.
 
 **Touch** — Slide the left pad to steer. Use the right controls to pedal, brake or ring the bell. Tap the map to expand or close it. Try [light mode](https://pedal-istanbul-4529b9.up.flect.run/?lite) on slower devices. Touch-first devices start there by default. [Full detail](https://pedal-istanbul-4529b9.up.flect.run/?full) is available too.

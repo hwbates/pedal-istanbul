@@ -65,6 +65,15 @@ test(
     await open("KOD01", 1008);
     const a = await open("c".repeat(32));
     await read(a);
+    a.send("[1,2,0,1,35.2,2]");
+    const b = await open("c".repeat(32));
+    const heard = [];
+    b.on("message", (raw) => heard.push(JSON.parse(raw.toString())));
+    await once(b, "message");
+    if (heard.length < 2) await once(b, "message");
+    assert.deepEqual(heard[1], [1, 2, 0, 1, 35.2, 2]);
+    b.send("[1,2,0,1,35.2,9]");
+    assert.equal((await once(b, "close"))[0], 1008);
     a.send("[0,0,0,null]");
     assert.equal((await once(a, "close"))[0], 1008);
   },

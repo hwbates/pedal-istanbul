@@ -9,7 +9,8 @@ const el = (id: string) => document.getElementById(id)!;
  * until its next key press.
  */
 export function touchControls(change: () => void, bell: () => void) {
-  const state = { steer: 0, pedal: 0, brake: 0, active: false };
+  /** `push` is up and down on the steering pad; only cats use it. */
+  const state = { steer: 0, push: 0, pedal: 0, brake: 0, active: false };
   const releases: (() => void)[] = [];
   const show = () => document.body.classList.add("touch");
   if (coarse) show();
@@ -31,7 +32,12 @@ export function touchControls(change: () => void, bell: () => void) {
   ) {
     let pointer: number | undefined;
     const sync = () => {
-      state.active = !!(state.steer || state.pedal || state.brake);
+      state.active = !!(
+        state.steer ||
+        state.push ||
+        state.pedal ||
+        state.brake
+      );
       change();
     };
     const release = () => {
@@ -74,10 +80,15 @@ export function touchControls(change: () => void, bell: () => void) {
       const offset = e.clientX - box.left - box.width / 2;
       state.steer = axis(offset, range);
       const shift = Math.max(-range, Math.min(range, offset));
-      knob.style.transform = `translateX(${shift}px)`;
+      const rise = e.clientY - box.top - box.height / 2;
+      state.push = axis(-rise, 42);
+      const lift = document.body.classList.contains("cat")
+        ? Math.max(-22, Math.min(22, rise))
+        : 0;
+      knob.style.transform = `translate(${shift}px, ${lift}px)`;
     },
     () => {
-      state.steer = 0;
+      state.steer = state.push = 0;
       knob.style.transform = "";
     },
   );

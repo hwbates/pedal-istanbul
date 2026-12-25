@@ -496,6 +496,10 @@ export async function world(
   return {
     hit: (from: P, p: P, heading: number) =>
       traffic.hit(from, p, heading) || line.hit(p) || people.hit(p),
+    /** Trams and people stand in the way of a cat, too. */
+    bump: (p: P) => line.hit(p) || people.hit(p),
+    lots: traffic.lots,
+    roofs: traffic.roofs,
     noises: {
       cars: traffic.active,
       trams: line.vehicles,
@@ -515,12 +519,13 @@ export async function world(
       v: number,
       angle: number,
       delivery: import("./orders").Delivery,
+      aboard = false,
     ) {
       time += dt;
       clock.value = time;
       pets.length = 0;
       const cats = showCats(dt, x, z, v, angle);
-      const cars = traffic.tick(dt, x, z, pets);
+      const cars = traffic.tick(dt, x, z, pets, aboard);
       const walking = people.tick(dt, time, x, z, v, angle, delivery);
       const riding = line.tick(dt, x, z);
       coast.flow(time, x, z);

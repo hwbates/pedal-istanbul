@@ -1,4 +1,7 @@
 import { sound } from "./sound";
+import { prowl } from "./prowl";
+import { perches } from "./perch";
+import { coats, type Coat } from "./kitty";
 import { together } from "./together";
 import { orders } from "./orders";
 import { shoreEdges } from "./shore";
@@ -94,12 +97,8 @@ renderer.shadowMap.autoUpdate = false;
 renderer.shadowMap.type = T.PCFShadowMap;
 const sky = await new HDRLoader().loadAsync("/materials/sky.hdr");
 sky.mapping = T.EquirectangularReflectionMapping;
-const { resetLife, animate, hit, update, noises } = await world(
-  city,
-  scene,
-  sky,
-  glow,
-);
+const { resetLife, animate, hit, update, noises, bump, lots, roofs } =
+  await world(city, scene, sky, glow);
 scene.background = sky;
 scene.backgroundIntensity = 1.57;
 scene.backgroundRotation.y = 1.5;
@@ -137,7 +136,9 @@ let x = 0,
   d = 0,
   turn = 0,
   large = false,
-  last = 0;
+  last = 0,
+  jumped = 0,
+  settled = false;
 const keys = new Set<string>();
 const [longitude, latitude] = city.origin;
 const anchor: P = [
@@ -182,6 +183,7 @@ function reset() {
 }
 function startRide() {
   releaseControls();
+  if (cat) wear(cat.coat);
   resetLife(x, z);
   pitch = Math.atan(grade(terrain, x, z, angle));
   v = d = turn = 0;
@@ -189,7 +191,88 @@ function startRide() {
   if (large) toggle();
 }
 const audio = sound(city, noises);
-const touch = touchControls(() => (dirty = true), audio.bell);
+
+// Bicycle or cat: everything else in the street stays the same.
+const place = perches(city, barriers, lots, roofs);
+let cat: { coat: Coat; life: ReturnType<typeof prowl> } | undefined,
+  favourite: Coat = "sarman",
+  leap = false;
+const roles = el("roles") as HTMLDialogElement;
+const paused = () => pair.dialog.open || courier.board.open || roles.open;
+const call = () => (cat ? audio.meow() : audio.bell());
+function wear(coat: Coat) {
+  cat?.life.dispose();
+  const ground = (p: number, q: number) =>
+    bump([p, q]) ? Infinity : place.ground(p, q);
+  cat = {
+    coat,
+    life: prowl(scene, cam, coat, { ...place, step: ground }, { x, z, angle }),
+  };
+}
+function become(coat?: Coat) {
+  if (roles.open) roles.close();
+  releaseControls();
+  courier.cancel();
+  v = turn = 0;
+  if (coat) wear((favourite = coat));
+  else if (cat) {
+    cat.life.dispose();
+    cat = undefined;
+    if (!canRide([x, z])) {
+      // A bicycle cannot stand on a car roof: take the nearest free bit of road.
+      let best = Infinity,
+        spot: P = [x, z];
+      for (const { a, b } of segments)
+        for (let k = 0; k <= 4; k++) {
+          const p: P = [
+            a[0] + ((b[0] - a[0]) * k) / 4,
+            a[1] + ((b[1] - a[1]) * k) / 4,
+          ];
+          const far = Math.hypot(p[0] - x, p[1] - z);
+          if (far < best && canRide(p)) [best, spot] = [far, p];
+        }
+      [x, z] = spot;
+    }
+    pitch = Math.atan(grade(terrain, x, z, angle));
+  }
+  document.body.classList.toggle("cat", !!cat);
+  el("pedal").textContent = cat ? "Koş" : "Pedal";
+  el("brake").textContent = cat ? "Zıpla" : "Fren";
+  el("bell").setAttribute("aria-label", cat ? "Miyavla" : "Zil");
+  el("hint").style.opacity = "1";
+  settled = false;
+  dirty = true;
+}
+el("role").onclick = () => roles.showModal();
+el("view").onclick = () => cat?.life.swapView();
+el("rolesClose").onclick = () => roles.close();
+roles.addEventListener("close", releaseControls);
+for (const button of roles.querySelectorAll<HTMLElement>("[data-role]"))
+  button.onclick = () =>
+    become(coats.find((coat) => coat === button.dataset.role));
+{
+  const view = renderer.domElement;
+  let at: { id: number; x: number; y: number } | undefined;
+  view.onpointerdown = (e) => {
+    if (!cat || at || e.button) return;
+    at = { id: e.pointerId, x: e.clientX, y: e.clientY };
+    view.setPointerCapture(e.pointerId);
+  };
+  view.onpointermove = (e) => {
+    if (at?.id !== e.pointerId) return;
+    cat?.life.drag(e.clientX - at.x, e.clientY - at.y, true);
+    at = { id: e.pointerId, x: e.clientX, y: e.clientY };
+  };
+  view.onpointerup =
+    view.onpointercancel =
+    view.onlostpointercapture =
+      (e) => {
+        if (at?.id !== e.pointerId) return;
+        at = undefined;
+        cat?.life.drag(0, 0, false);
+      };
+}
+const touch = touchControls(() => (dirty = true), call);
 const map = el("map") as HTMLCanvasElement;
 function toggle() {
   dirty = true;
@@ -201,24 +284,20 @@ function toggle() {
 el("mapButton").onclick = el("location").onclick = toggle;
 el("reset").onclick = reset;
 window.onkeydown = (e) => {
-  if (
-    pair.dialog.open ||
-    courier.board.open ||
-    e.ctrlKey ||
-    e.metaKey ||
-    e.altKey ||
-    e.repeat
-  )
-    return;
+  if (paused() || e.ctrlKey || e.metaKey || e.altKey || e.repeat) return;
   if (e.code === "KeyH") document.body.classList.toggle("clean");
-  if (e.code === "KeyK" && !large) return courier.open();
+  if (e.code === "KeyK" && !large && !cat) return courier.open();
+  if (e.code === "KeyC") return become(cat ? undefined : favourite);
+  if (e.code === "KeyV") return cat?.life.swapView();
+  if (e.code === "KeyE") return call();
   keys.add(e.code);
   if (e.code === "KeyM" || (e.code === "Escape" && large)) toggle();
   if (e.code === "KeyR") reset();
   if (e.code === "KeyN") audio.toggle();
   if (e.code === "Space") {
     e.preventDefault();
-    audio.bell();
+    if (cat) leap = true;
+    else audio.bell();
   }
 };
 window.onkeyup = (e) => {
@@ -385,18 +464,12 @@ document.addEventListener("visibilitychange", () => {
   last = performance.now();
   dirty = true;
 });
-let settled = false;
 function frame(now: number) {
   const held = keys.size > 0 || touch.active;
-  const idle = !held && Math.abs(v) < 0.01 && Math.abs(turn) < 0.0001;
-  audio.hush(large || pair.dialog.open || courier.board.open);
-  if (pair.dialog.open || courier.board.open || document.hidden) last = now;
-  if (
-    pair.dialog.open ||
-    courier.board.open ||
-    document.hidden ||
-    (!dirty && idle && now - last < 40)
-  ) {
+  const idle = !cat && !held && Math.abs(v) < 0.01 && Math.abs(turn) < 0.0001;
+  audio.hush(large || paused());
+  if (paused() || document.hidden) last = now;
+  if (paused() || document.hidden || (!dirty && idle && now - last < 40)) {
     requestAnimationFrame(frame);
     return;
   }
@@ -404,7 +477,8 @@ function frame(now: number) {
   const dt = Math.min(0.1, elapsed);
   last = now;
   if (pair.update(dt)) dirty = true;
-  const moving = !large && animate(dt, x, z, v, angle, courier.delivery);
+  const moving =
+    !large && animate(dt, x, z, v, angle, courier.delivery, cat?.life.aboard);
   if (!dirty && !moving && (large || (idle && !courier.count))) {
     requestAnimationFrame(frame);
     return;
@@ -419,30 +493,48 @@ function frame(now: number) {
       -1,
       1,
     );
-    turn = T.MathUtils.damp(turn, steer, 10, dt);
-    angle += turn * dt * 1.55;
-    const slope = grade(terrain, x, z, angle);
-    pitch = T.MathUtils.damp(pitch, Math.atan(slope), 7, dt);
-    v = advance(v, slope, pedal, brake, dt);
-    const n = Math.ceil((Math.abs(v) * dt) / 0.15) || 1;
-    for (let i = 0; i < n; i++) {
-      const p: P = [
-        x + (Math.sin(angle) * v * dt) / n,
-        z - (Math.cos(angle) * v * dt) / n,
-      ];
-      if (Math.abs(v) < 0.01) break;
-      if (hit([x, z], p, angle) || !canRide(p)) {
-        v = 0;
-        break;
+    if (cat) {
+      const { life } = cat,
+        self = life.cat;
+      const before = self.way;
+      life.tick(dt, {
+        steer,
+        go: !!pedal || touch.push > 0.25,
+        run: keys.has("ShiftLeft") || keys.has("ShiftRight") || touch.pedal > 0,
+        back: !touch.brake && (!!brake || touch.push < -0.5),
+        jump: leap || touch.brake > jumped,
+      });
+      jumped = touch.brake;
+      leap = false;
+      ({ x, z, angle } = self);
+      v = self.speed;
+      d += self.way - before;
+    } else {
+      turn = T.MathUtils.damp(turn, steer, 10, dt);
+      angle += turn * dt * 1.55;
+      const slope = grade(terrain, x, z, angle);
+      pitch = T.MathUtils.damp(pitch, Math.atan(slope), 7, dt);
+      v = advance(v, slope, pedal, brake, dt);
+      const n = Math.ceil((Math.abs(v) * dt) / 0.15) || 1;
+      for (let i = 0; i < n; i++) {
+        const p: P = [
+          x + (Math.sin(angle) * v * dt) / n,
+          z - (Math.cos(angle) * v * dt) / n,
+        ];
+        if (Math.abs(v) < 0.01) break;
+        if (hit([x, z], p, angle) || !canRide(p)) {
+          v = 0;
+          break;
+        }
+        [x, z] = p;
+        d += (Math.hypot(1, slope) * Math.abs(v) * dt) / n;
       }
-      [x, z] = p;
-      d += (Math.hypot(1, slope) * Math.abs(v) * dt) / n;
     }
-    audio.tick(dt, { x, z, angle, speed: v, pedal: !!pedal });
+    audio.tick(dt, { x, z, angle, speed: v, pedal: !!pedal, cat: !!cat });
     if (courier.tick(x, z, elapsed, d)) dirty = true;
     if (d > 4) el("hint").style.opacity = "0";
     // One anonymous count per visit, once the player has pedalled off.
-    if (!counted && pedal && d > 4) {
+    if (!cat && !counted && pedal && d > 4) {
       counted = true;
       (window as { umami?: { track(event: string): unknown } }).umami?.track(
         "ride-start",
@@ -451,16 +543,23 @@ function frame(now: number) {
   }
   update(x, z);
   const elevation = heightAt(terrain, x, z);
-  cam.position.set(x, elevation + 1.66 + Math.sin(d * 2) * 0.012, z);
-  cam.rotation.set(pitch - 0.108, -angle, -turn * v * 0.009, "YXZ");
-  ride(
-    turn,
-    d,
-    !!brake,
-    v,
-    courier.count,
-    courier.delivery.job?.parcel ?? "#fff",
-  );
+  const lens = cat ? (cat.life.eyes ? 86 : 60) : 74;
+  if (cam.fov !== lens) {
+    cam.fov = lens;
+    cam.updateProjectionMatrix();
+  }
+  if (!cat) {
+    cam.position.set(x, elevation + 1.66 + Math.sin(d * 2) * 0.012, z);
+    cam.rotation.set(pitch - 0.108, -angle, -turn * v * 0.009, "YXZ");
+    ride(
+      turn,
+      d,
+      !!brake,
+      v,
+      courier.count,
+      courier.delivery.job?.parcel ?? "#fff",
+    );
+  }
   if (
     sun.target.position.distanceTo(cam.position) > 8 ||
     !renderer.info.render.frame
@@ -496,10 +595,12 @@ function frame(now: number) {
   if (Math.abs(renderer.toneMappingExposure - wanted) > 0.004) dirty = true;
   renderer.autoClear = true;
   renderStreet(scene);
-  illuminateBike();
-  renderer.autoClear = false;
-  renderer.clearDepth();
-  renderer.render(cockpit, cam);
+  if (!cat) {
+    illuminateBike();
+    renderer.autoClear = false;
+    renderer.clearDepth();
+    renderer.render(cockpit, cam);
+  }
   requestAnimationFrame(frame);
 }
 if (!canRide(road.p[segment])) {
@@ -510,7 +611,10 @@ reset();
 const pair = together(
   scene,
   city,
-  () => [x, z, angle, v],
+  () =>
+    cat
+      ? [x, z, angle, v, cat.life.cat.y, coats.indexOf(cat.coat) + 1]
+      : [x, z, angle, v],
   ([u, w, yaw]) => {
     for (const offset of [-4, 4, -2, 2, 0]) {
       const point: P = [u + offset * Math.sin(yaw), w - offset * Math.cos(yaw)];
@@ -527,5 +631,9 @@ const pair = together(
   },
 );
 pair.dialog.addEventListener("close", releaseControls);
+{
+  const wish = params.get("kedi");
+  if (wish !== null) become(coats.find((c) => c === wish) ?? favourite);
+}
 frame(performance.now());
 el("load").remove();

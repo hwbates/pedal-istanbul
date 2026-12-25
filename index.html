@@ -112,6 +112,20 @@
       <button id="leaveRoom" hidden>Odadan ayrıl</button>
       <button id="pairClose">Sürüşe dön</button>
     </dialog>
+    <dialog id="roles" aria-labelledby="rolesTitle">
+      <div id="rolesTitle">Balat'ta nasıl dolaşmak istersin?</div>
+      <div id="roleList">
+        <button data-role="bisiklet"><i></i>Bisikletle</button>
+        <button data-role="sarman"><i></i>Sarman kedi</button>
+        <button data-role="tekir"><i></i>Tekir kedi</button>
+        <button data-role="smokin"><i></i>Smokin kedi</button>
+      </div>
+      <p>
+        Kediler arabaların, masaların ve duvarların üstüne zıplar. Resmi
+        sürükleyerek etrafına bakabilirsin.
+      </p>
+      <button id="rolesClose">Vazgeç</button>
+    </dialog>
     <nav>
       <button id="pair" title="Birlikte sür" aria-label="Birlikte sür">
         <svg viewBox="0 0 24 24">
@@ -132,6 +146,26 @@
           /></svg
         ><span>Kurye</span><span id="points"></span>
       </button>
+      <button
+        id="view"
+        title="Kedinin gözünden (V)"
+        aria-label="Bakışı değiştir"
+      >
+        <svg viewBox="0 0 24 24">
+          <path d="M2 12s4-6.5 10-6.5S22 12 22 12s-4 6.5-10 6.5S2 12 2 12z" />
+          <path d="M12 8.5v7" />
+        </svg>
+      </button>
+      <button
+        id="role"
+        title="Bisiklet veya kedi (C)"
+        aria-label="Bisiklet veya kedi"
+      >
+        <svg viewBox="0 0 24 24">
+          <path d="M4 20V5l5 4h6l5-4v15z" />
+          <path d="M9 13v1m6-1v1m-4 2.5h2" />
+        </svg>
+      </button>
       <button id="sound">
         <svg viewBox="0 0 24 24">
           <path d="M3 9v6h4l5 4V5L7 9z" />
@@ -151,7 +185,11 @@
       <span class="keys"
         ><b>W</b> Pedal <b>A</b><b>D</b> Dön <b>S</b> Fren / geri
         <b>Boşluk</b> Zil</span
-      ><span class="taps">Solda yön, sağda pedal ve fren</span>
+      ><span class="taps">Solda yön, sağda pedal ve fren</span
+      ><span class="prowl"
+        ><b>W</b> Yürü <b>Shift</b> Koş <b>Boşluk</b> Zıpla <b>E</b> Miyav
+        <b>V</b> Bakış</span
+      ><span class="pads">Solda yürü ve dön, sağda koş ve zıpla</span>
     </div>
     <div id="touch">
       <div id="steer" role="img" aria-label="Yön: sağa sola kaydır">

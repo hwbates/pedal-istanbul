@@ -151,13 +151,14 @@ export function drive(route) {
       if (inCar(car, x, z)) place(car, car.d + 17);
     }
   }
-  function tick(dt, x, z, pets) {
+  function tick(dt, x, z, pets, aboard = false) {
     for (const car of cars) {
       const remaining = path.length - car.d;
       if (remaining < 0.02) {
         car.speed = 0;
         const start = path.sample(0);
         if (
+          !aboard &&
           Math.hypot(x - car.x, z - car.z) > 55 &&
           Math.hypot(x - start.x, z - start.z) > 55 &&
           !cars.some((o) => o.d < 14)
@@ -175,7 +176,7 @@ export function drive(route) {
         if (along > 0 && Math.abs(dx * c - dz * s) < 1.37)
           gap = Math.min(gap, Math.max(0, along - buffer));
       }
-      avoid(x, z, 3.65);
+      if (!aboard) avoid(x, z, 3.65);
       for (const pet of pets) avoid(pet.x, pet.z, 3.4);
       for (const o of cars)
         if (o.d > car.d) gap = Math.min(gap, Math.max(0, o.d - car.d - 6));

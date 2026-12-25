@@ -22,6 +22,8 @@ type Rider = {
   angle: number;
   speed: number;
   pedal: boolean;
+  /** On four paws, which make no noise. */
+  cat?: boolean;
 };
 
 const LEAD = 0.1;
@@ -189,6 +191,52 @@ export function sound(city: City, noises: Noises) {
     }),
   );
 
+  // Purring: soft beats, 25 a second, while a cat sits still.
+  const purr = voice(
+    rubber(0.965, (at) => {
+      const k = at * 50;
+      return (
+        2.4 * Math.exp(-(k % 1) * 4) * (0.75 + 0.25 * Math.sin(at * 6.283))
+      );
+    }),
+  );
+  let still = 0;
+  /** A voice made of a buzz and two resonances that open and close: "mi-ya-uv". */
+  function meow() {
+    wake();
+    if (!ctx || muted) return;
+    const now = ctx.currentTime,
+      long = 0.55 + Math.random() * 0.3,
+      high = 560 + Math.random() * 160;
+    const throat = ctx.createOscillator(),
+      gain = ctx.createGain();
+    throat.type = "sawtooth";
+    throat.frequency.setValueAtTime(high * 0.82, now);
+    throat.frequency.linearRampToValueAtTime(high * 1.18, now + long * 0.3);
+    throat.frequency.linearRampToValueAtTime(high * 0.72, now + long);
+    gain.gain.setValueAtTime(0, now);
+    gain.gain.linearRampToValueAtTime(0.5, now + 0.07);
+    gain.gain.setValueAtTime(0.5, now + long * 0.55);
+    gain.gain.linearRampToValueAtTime(0, now + long);
+    for (const [from, open, close, loud] of [
+      [650, 1350, 700, 0.75],
+      [2600, 2100, 1300, 0.4],
+    ]) {
+      const mouth = ctx.createBiquadFilter(),
+        part = ctx.createGain();
+      mouth.type = "bandpass";
+      mouth.Q.value = 5;
+      mouth.frequency.setValueAtTime(from, now);
+      mouth.frequency.linearRampToValueAtTime(open, now + long * 0.4);
+      mouth.frequency.linearRampToValueAtTime(close, now + long);
+      part.gain.value = loud;
+      throat.connect(mouth).connect(part).connect(gain);
+    }
+    gain.connect(out);
+    throat.start(now);
+    throat.stop(now + long + 0.05);
+  }
+
   // What changes slowly is looked up four times a second.
   let look = 0,
     paved = true,
@@ -252,15 +300,17 @@ export function sound(city: City, noises: Noises) {
     }
 
     bed(0.16);
+    still = rider.cat && speed < 0.05 ? still + dt : 0;
+    purr(still > 3 ? 0.35 : 0);
     waves(shore * 0.34);
     leaves(trees * 0.2);
     wind(clamp(speed / 11) ** 2 * 0.3);
-    const roll = clamp(speed / 7);
+    const roll = rider.cat ? 0 : clamp(speed / 7);
     asphalt(roll * (paved ? 0.12 : 0.34), 0, 0.6 + speed * 0.07);
     // A stone every twelve centimetres, slower than true at full speed.
     stones(paved ? Math.sqrt(roll) * 0.5 : 0, 0, clamp(speed / 5) * 1.5 + 0.2);
     freewheel(
-      !rider.pedal && rider.speed > 0.6 ? 0.035 + roll * 0.03 : 0,
+      !rider.cat && !rider.pedal && rider.speed > 0.6 ? 0.035 + roll * 0.03 : 0,
       0,
       0.25 + speed * 0.19,
     );
@@ -381,6 +431,7 @@ export function sound(city: City, noises: Noises) {
   return {
     tick,
     toggle,
+    meow,
     bell() {
       wake();
       ring();

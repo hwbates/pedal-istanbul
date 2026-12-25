@@ -58,6 +58,12 @@ node scripts/people.mjs <rocketbox klasörü>
 
 Araç modelleri Houssam Haidar'ın Toronto projesinden gelir ve kendi lisansını korur (`vendor/toronto/LICENSE`). Yayınlamadan önce bu lisansın oyunun bütünü için koyduğu şartlara bakın. Özgün kaynak dosyaları değiştirilmeden `vendor/toronto` içinde durur. `node scripts/cars.mjs` bunlardan `public/cars` dosyalarını üretir, plakaları ve taksiyi Türkiye'ye uyarlar. `src/fleet.ts` modelleri yükler, `src/cars.ts` haritadaki araç numarasını model ve renkle eşler.
 
+### Kedi olarak dolaşmak
+
+`?kedi=sarman`, `?kedi=tekir` veya `?kedi=smokin` oyunu kediyle açar. `src/kitty.ts` gövdeyi yumuşak kapsüllerden bir kez hesaplar, kemiklerle oynatır ve tüyleri üst üste ince katmanlarla çizer. Hazır model veya doku kullanılmaz. `src/stalk.mjs` yürüme, zıplama ve kaymayı hesaplar. `src/perch.ts` kedinin basabileceği yükseklikleri verir: yol, kaldırım, basamak, araba, masa ve duvar. Araba yükseklikleri modelin kendisinden okunur. Hareket eden bir arabanın üstündeki kedi arabayla gider. Miyavlama ve mırlama oyunda hesaplanır. Kediyken kurye görevleri kapalıdır.
+
+Yere yakın göz hizası ve görünen patiler fikri [Squirrel View](https://github.com/Zambrini/squirrel-view-opus-5-6) filminden esinlendi, kodu kullanılmadı.
+
 ### Sesler
 
 `src/sound.ts` sesleri ilk dokunuş veya tuştan sonra yükler. Uzaklık, yön ve hız her karede ses düzeyini belirler. Su, ağaç, çay ocağı ve yol yüzeyi saniyede dört kez aranır. Harita veya bir pencere açılınca sokak susar. **N** sesi kapatır, seçim tarayıcıda saklanır. Bisikletin lastik ve serbest dişli sesi kayıt değildir, oyunda hesaplanır.

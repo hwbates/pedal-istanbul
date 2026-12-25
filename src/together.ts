@@ -1,9 +1,12 @@
 import type * as T from "three";
 import type { City } from "./world";
 import { companion } from "./companion";
+import { coats, kitty } from "./kitty";
+import { patch } from "./prowl";
 import { isCode, makeCode, readCode } from "./invite.mjs";
 
-type Position = [number, number, number, number];
+/** x, z, heading, speed; a cat adds its height and the number of its coat. */
+type Position = [number, number, number, number, number?, number?];
 const el = (name: string) => document.getElementById(name)!;
 export function together(
   scene: T.Scene,
@@ -32,6 +35,18 @@ export function together(
   let x = 0,
     z = 0,
     angle = 0;
+  // A friend who goes as a cat.
+  let pet: { coat: number; model: ReturnType<typeof kitty> } | undefined,
+    shade: ReturnType<typeof patch> | undefined,
+    height = 0,
+    way = 0;
+  function dress(coat = 0) {
+    if (pet?.coat === (coat || undefined)) return;
+    pet?.model.dispose();
+    pet = coat ? { coat, model: kitty(scene, coats[coat - 1]) } : undefined;
+    shade ??= patch(scene);
+    shade.mesh.visible = !!pet;
+  }
   function status(text: string, connected = false) {
     badge.textContent = text;
     badge.hidden = !room;
@@ -46,6 +61,7 @@ export function together(
   function removePeer() {
     peer = undefined;
     if (avatar) avatar.root.visible = false;
+    dress();
     el("meet").hidden = true;
     refresh();
   }
@@ -116,6 +132,7 @@ export function together(
           first = true;
         }
         peer = data as Position;
+        dress(peer[5]);
         if (follow) {
           follow = false;
           meet(peer);
@@ -225,11 +242,31 @@ export function together(
     first = false;
     const [u, v] = position();
     const distance = Math.hypot(x - u, z - v);
-    avatar.root.visible = distance > 1.1 && distance < 160;
+    avatar.root.visible = !pet && distance > 1.1 && distance < 160;
+    if (pet) {
+      const { root } = pet.model;
+      const to = peer[4]!,
+        old = height;
+      height =
+        gap > 10 || Math.abs(to - height) > 6 ? to : old + (to - old) * f;
+      const rise = dt > 0 ? (height - old) / dt : 0;
+      way += gap > 10 ? 0 : gap * f * Math.sign(speed || 1);
+      root.visible = shade!.mesh.visible = distance > 0.3 && distance < 90;
+      root.position.set(x, height, z);
+      root.rotation.set(0, Math.PI - angle, 0);
+      pet.model.animate(dt, {
+        speed,
+        turn: 0,
+        way,
+        air: Math.abs(rise) > 1.6,
+        rise,
+      });
+      shade!.lay(x, z, height, angle, 0, 0);
+    }
     avatar.move(x, z, angle, gap > 10 ? 0 : gap * f * Math.sign(speed));
     const label = "Birlikte · " + Math.round(distance) + " m";
     if (badge.textContent !== label) badge.textContent = label;
-    return gap > 0.005 || Math.abs(Math.sin(yaw - angle)) > 0.001;
+    return !!pet || gap > 0.005 || Math.abs(Math.sin(yaw - angle)) > 0.001;
   }
   function draw(
     ctx: CanvasRenderingContext2D,

@@ -399,6 +399,38 @@ test("Araç bisiklet için frenler ve yol açılınca devam eder", () => {
   assert.equal(lead.z, 45);
 });
 
+test("Kedi yürür, kaldırıma çıkar, arabaya zıplar, duvardan geçmez", async () => {
+  const { newCat, stalk, pace } = await import("../src/stalk.mjs");
+  const still = { steer: 0, go: false, run: false, back: false, jump: false };
+  const go = { ...still, go: true };
+  const walk = (cat, input, seconds, ground) => {
+    for (let t = 0; t < seconds; t += 1 / 60) stalk(cat, input, 1 / 60, ground);
+    return cat;
+  };
+  // Kuzeye (-z) doğru: 1 m sonra kaldırım, 4 m sonra 1,45 m yüksek araba, 8 m sonra ev.
+  const street = (x, z) =>
+    z < -8 ? Infinity : z < -4 && z > -7 ? 1.45 : z < -1 ? 0.15 : 0;
+  const cat = walk(newCat(0, 0, 0, 0), go, 2, street);
+  assert.ok(cat.z < -1.5 && Math.abs(cat.y - 0.15) < 0.01, "kaldırım");
+  walk(cat, go, 5, street);
+  assert.ok(cat.z > -4.01 && cat.y < 0.2, "arabanın önünde durur");
+  assert.equal(cat.speed, 0);
+  stalk(cat, { ...go, jump: true }, 1 / 60, street);
+  walk(cat, go, 1, street);
+  assert.ok(!cat.air && Math.abs(cat.y - 1.45) < 0.01, "arabanın üstü");
+  walk(cat, { ...go, run: true }, 6, street);
+  assert.ok(cat.z >= -8 && Math.abs(cat.y - 0.15) < 0.01, "evin önü");
+  // Açık alanda koşu hızına ulaşır, bırakınca durur.
+  const free = walk(newCat(0, 0, 1, 0), { ...go, run: true }, 4, () => 0);
+  assert.ok(Math.abs(free.speed - pace.run) < 0.05);
+  assert.equal(walk(free, still, 3, () => 0).speed, 0);
+  // Duvara eğik gelince yanından kayar.
+  const slide = walk(newCat(0, 0, 0.6, 0), go, 4, (x, z) =>
+    z < -1 ? Infinity : 0,
+  );
+  assert.ok(slide.z > -1.01 && slide.x > 2, "duvar boyunca");
+});
+
 test("Ses kayıtları eksiksiz, hafif ve künyeli", async () => {
   const { takes } = await import("../src/takes.mjs");
   let total = 0;
