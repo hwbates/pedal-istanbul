@@ -80,14 +80,27 @@
     <dialog id="pairDialog" aria-labelledby="pairTitle">
       <div id="pairTitle">Birlikte sür</div>
       <p id="pairIntro">
-        İki kişilik oda oluştur. Bağlantıyı açan arkadaşın yanına gelir.
+        İki kişilik oda oluştur ve kodu arkadaşına söyle ya da onun kodunu yaz.
         Haritada birbirinizi mavi okla görebilirsiniz.
       </p>
       <button id="makeRoom">Oda oluştur</button>
+      <form id="joinRoom" novalidate>
+        <label for="joinCode">Oda kodun var mı?</label>
+        <input
+          id="joinCode"
+          placeholder="KOD"
+          autocomplete="off"
+          autocapitalize="characters"
+          spellcheck="false"
+          enterkeyhint="go"
+        />
+        <button>Oyuna katıl</button>
+      </form>
       <div id="pairInvite" hidden>
+        <output id="roomCode" aria-label="Oda kodu"></output>
         <p>
-          Bu özel bağlantıyı bir arkadaşına gönder. Oda açıkken oyun içindeki
-          konumun paylaşılır.
+          Arkadaşın bu kodu “Oyuna katıl” alanına yazsın ya da aşağıdaki
+          bağlantıyı açsın. Oda açıkken oyun içindeki konumun paylaşılır.
         </p>
         <input readonly id="invitation" aria-label="Davet bağlantısı" />
         <button id="copyRide">Bağlantıyı kopyala</button>

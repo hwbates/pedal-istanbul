@@ -8,7 +8,7 @@ Vodina Caddesi’nde pedal çevir, önünden geçen kediye zil çal, sonra Balat
 
 **Kurye görevleri** için sağ üstteki paket simgesine dokun veya **K** tuşuna bas. Rota seçtiğinde paketle başlangıca geçersin. Haritadaki sarı noktalardan sırayla geç. El sallayan alıcıya yaklaşınca sepetten bir paket eksilir. Süre içinde bitirirsen durak başına 25 ek puan kazanırsın. Son durakta puanın bu tarayıcıya kaydedilir ve serbest sürüş devam eder. Görevi menüden bırakabilir veya **R** ile ilk konumuna dönebilirsin.
 
-**İki kişilik sürüş** için sağ üstteki iki kişi simgesinden **Oda oluştur** seçeneğini aç. Davet bağlantısını arkadaşına gönder. Mavi ok arkadaşının konumunu gösterir. Mesafe düğmesinden yanına gidebilir ya da odadan ayrılabilirsin. Yanına gitmek etkin teslimatı iptal eder. Kurye puanları kişiseldir.
+**İki kişilik sürüş** için sağ üstteki iki kişi simgesinden **Oda oluştur** seçeneğini aç. 5 haneli kodu arkadaşına söyle, o da **Oyuna katıl** alanına yazsın. Davet bağlantısını da gönderebilirsin. Mavi ok arkadaşının konumunu gösterir. Mesafe düğmesinden yanına gidebilir ya da odadan ayrılabilirsin. Yanına gitmek etkin teslimatı iptal eder. Kurye puanları kişiseldir.
 
 Yerelde iki sekmeyle denemek için `npm run dev` yeterli. Aynı ağda iki cihaz için `npm run build` ve ardından `npm start` çalıştır. Oyunu sunucunun yerel ağ adresi ve 3000 numaralı port üzerinden açıp bağlantıyı oradan paylaş. İnternet üzerinden oynamak için [WebSocket sunucusu](docs/TECHNICAL.tr.md#iki-kişilik-sürüş) gerekir.
 

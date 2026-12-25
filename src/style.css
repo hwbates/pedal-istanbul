@@ -822,3 +822,43 @@ body:has(#orderStatus:not([hidden])) #hint {
     top: calc(68px + env(safe-area-inset-top));
   }
 }
+#roomCode {
+  display: block;
+  margin-top: 12px;
+  text-align: center;
+  font:
+    700 40px ui-monospace,
+    monospace;
+  letter-spacing: 8px;
+  text-indent: 8px;
+  user-select: all;
+}
+#roomCode:empty {
+  display: none;
+}
+#joinRoom {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0 9px;
+  margin-top: 16px;
+  padding-top: 14px;
+  border-top: 1px solid #d5dccd;
+}
+#joinRoom label {
+  grid-column: 1 / 3;
+  font: 600 14px system-ui;
+}
+#joinCode {
+  min-width: 0;
+  margin-top: 9px;
+  padding: 8px;
+  border: 1px solid #a3bfb4;
+  border-radius: 13px;
+  background: white;
+  color: #153e40;
+  text-align: center;
+  font:
+    700 20px ui-monospace,
+    monospace;
+  letter-spacing: 3px;
+}

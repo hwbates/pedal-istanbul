@@ -4,6 +4,7 @@ import { createServer } from "node:http";
 import { once } from "node:events";
 import { WebSocket } from "ws";
 import { attachRooms } from "./rooms.mjs";
+import { isCode, makeCode, readCode } from "../src/invite.mjs";
 
 async function setup(t) {
   const server = createServer();
@@ -33,7 +34,7 @@ test(
   { timeout: 5000 },
   async (t) => {
     const open = await setup(t),
-      id = "a".repeat(32);
+      id = makeCode();
     const a = await open(id);
     assert.deepEqual(await read(a), { type: "joined", second: false });
     a.send("[1,2,3,4]");
@@ -61,9 +62,23 @@ test(
   async (t) => {
     const open = await setup(t);
     await open("bad", 1008);
+    await open("KOD01", 1008);
     const a = await open("c".repeat(32));
     await read(a);
     a.send("[0,0,0,null]");
     assert.equal((await once(a, "close"))[0], 1008);
   },
 );
+
+test("room codes are short, unambiguous and forgiving to type", () => {
+  for (let i = 0; i < 500; i++) {
+    const code = makeCode();
+    assert.match(code, /^[A-HJKMNP-Z2-9]{5}$/);
+    assert.ok(isCode(code));
+    assert.equal(readCode(` ${code.toLowerCase()} `), code);
+    assert.equal(readCode(`http://localhost:3000/?lite#oda=${code}`), code);
+  }
+  assert.ok(isCode(readCode("#oda=" + "a1".repeat(16))));
+  for (const bad of ["", "ABCD", "ABCDEF", "ABCD0", "AB*DE"])
+    assert.ok(!isCode(readCode(bad)), bad);
+});

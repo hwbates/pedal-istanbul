@@ -1,6 +1,7 @@
 import type * as T from "three";
 import type { City } from "./world";
 import { companion } from "./companion";
+import { isCode, makeCode, readCode } from "./invite.mjs";
 
 type Position = [number, number, number, number];
 const el = (name: string) => document.getElementById(name)!;
@@ -25,7 +26,9 @@ export function together(
     timer = 0,
     attempt = 0,
     follow = false,
-    first = true;
+    first = true,
+    // Opening a new room needs an empty one, a typed code somebody in it.
+    wants: "empty" | "friend" | undefined;
   let x = 0,
     z = 0,
     angle = 0;
@@ -36,7 +39,7 @@ export function together(
     el("pairInvite").hidden = !connected;
     el("makeRoom").hidden = !!room;
     el("leaveRoom").hidden = !room;
-    el("pairIntro").hidden = !!room;
+    el("pairIntro").hidden = el("joinRoom").hidden = !!room;
     el("copyRide").textContent = "Bağlantıyı kopyala";
     refresh();
   }
@@ -52,6 +55,7 @@ export function together(
     url.hash = code ? "oda=" + code : "";
     history.replaceState(null, "", url);
     link.value = url.href;
+    el("roomCode").textContent = code.length > 5 ? "" : code;
   }
   function disconnect() {
     clearTimeout(retry);
@@ -90,6 +94,14 @@ export function together(
       const data = JSON.parse(event.data);
       if (data.type === "joined") {
         attempt = 0;
+        if (wants === "empty" && data.second) return open();
+        if (wants === "friend" && !data.second) {
+          disconnect();
+          changeRoom("");
+          status("Bu kodla açık oda yok");
+          return;
+        }
+        wants = undefined;
         status("Arkadaşın bekleniyor", true);
         if (!data.second) send();
         timer = window.setInterval(send, 80);
@@ -131,13 +143,32 @@ export function together(
     };
   }
   el("pair").onclick = badge.onclick = () => dialog.showModal();
-  el("makeRoom").onclick = () => {
-    changeRoom(
-      Array.from(crypto.getRandomValues(new Uint8Array(16)), (n) =>
-        n.toString(16).padStart(2, "0"),
-      ).join(""),
-    );
+  function open() {
+    changeRoom(makeCode());
+    wants = "empty";
     follow = false;
+    attempt = 0;
+    connect();
+  }
+  el("makeRoom").onclick = open;
+  const typed = el("joinCode") as HTMLInputElement;
+  typed.oninput = () => {
+    typed.value = readCode(typed.value);
+    typed.setCustomValidity("");
+  };
+  (el("joinRoom") as HTMLFormElement).onsubmit = (e) => {
+    e.preventDefault();
+    const code = readCode(typed.value);
+    if (!isCode(code)) {
+      typed.setCustomValidity("Kod 5 harf ve rakamdan oluşur");
+      typed.reportValidity();
+      return;
+    }
+    typed.value = "";
+    typed.blur();
+    changeRoom(code);
+    wants = "friend";
+    follow = true;
     attempt = 0;
     connect();
   };
@@ -167,13 +198,15 @@ export function together(
     if (e.persisted && room) connect();
   });
   function joinFromLink() {
-    const id = location.hash.match(/^#oda=([0-9a-f]{32})$/)?.[1];
-    if (id && id !== room) {
+    const id = location.hash.startsWith("#oda=") && readCode(location.hash);
+    if (id && isCode(id)) {
+      if (id === room) return;
       changeRoom(id);
+      wants = undefined;
       attempt = 0;
       follow = true;
       connect();
-    } else if (!id) {
+    } else {
       disconnect();
       room = "";
       status("");

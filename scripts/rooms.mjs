@@ -1,4 +1,5 @@
 import { WebSocketServer, WebSocket } from "ws";
+import { isCode } from "../src/invite.mjs";
 
 // Room IDs arrive in the first message so they don't end up in HTTP access logs.
 export function attachRooms(server) {
@@ -36,7 +37,7 @@ export function attachRooms(server) {
       if (binary || ++messages > 50) return client.close(1008);
       if (!room) {
         id = raw.toString();
-        if (!/^[a-f0-9]{32}$/.test(id)) return client.close(1008);
+        if (!isCode(id)) return client.close(1008);
         clearTimeout(timeout);
         const existing = rooms.get(id);
         if (existing?.size >= 2) return client.close(4001, "Full");
