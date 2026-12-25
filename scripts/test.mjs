@@ -695,6 +695,137 @@ test("Kedi Vodina'dan damlara çıkar, köprüden geçip Haliç'i gören dama va
     assert.equal(ground(u, w), Infinity);
   }
 });
+test("Kedi T5'e biner, durakta iner; tramvay onu kapıda sıkıştırmaz", async () => {
+  const { cabin, company, doors, rows, within, FLOOR } =
+    await import("../src/cabin.mjs");
+  const { consist } = await import("../src/trams.mjs");
+  const { perches } = await import("../src/perch.ts");
+  const { newCat, stalk } = await import("../src/stalk.mjs");
+  const { heightAt } = await import("../src/terrain.mjs");
+  const line = tramway(city.tram);
+  const room = cabin(line.vehicles, (x, z) => heightAt(city.terrain, x, z));
+  const { ground } = perches(city, [], [], [], room);
+  // Kapı kapalıyken duvar, açıkken yalnız peron yanında geçit.
+  consist.forEach((c, i) => {
+    const kind = c.cab ? "cab" : c.length > 6 ? "wide" : "mid",
+      side = c.back ? 1 : -1;
+    for (const v of doors[kind]) {
+      assert.equal(within(i, side * 1.4, v, 0), Infinity);
+      assert.equal(within(i, side * 1.4, v, 1), FLOOR);
+      assert.equal(within(i, -side * 1.4, v, 1), Infinity);
+    }
+    // Koridor uçtan uca açıktır.
+    for (let v = -c.length / 2; v < (c.cab ? 1.2 : c.length / 2); v += 0.05)
+      assert.equal(within(i, 0, v, 0), FLOOR, `${i} ${v}`);
+  });
+  for (const o of company.flat()) {
+    const { cab, length } = consist[o.section];
+    assert.ok(rows[cab ? "cab" : length > 6 ? "wide" : "mid"][o.row]);
+  }
+
+  const dt = 1 / 60;
+  for (const track of [0, 1]) {
+    const { from, to, width } = city.tram.platforms.find(
+        (p) => p.track === track && p.name === line.vehicles[track].names[0],
+      ),
+      l = Math.hypot(to[0] - from[0], to[1] - from[1]),
+      dx = (to[0] - from[0]) / l,
+      dz = (to[1] - from[1]) / l;
+    const on = (s, t) => [from[0] + dx * s + dz * t, from[1] + dz * s - dx * t];
+    // Peronun ucundan, kaldırımdan başlar.
+    const [x, z] = on(-1.5, 1);
+    line.reset(x, z);
+    // Tramvay çoktan gitmiş olsun.
+    line.vehicles[track].d = line.vehicles[track].path.length - 5;
+    line.vehicles[track].wait = 0;
+    const cat = newCat(x, z, Math.atan2(dx, -dz), ground(x, z, 9));
+    const tram = line.vehicles[track];
+    let time = 0,
+      last;
+    function pass(input = {}) {
+      time += dt;
+      const s = (cat.x - from[0]) * dx + (cat.z - from[1]) * dz,
+        t = (cat.x - from[0]) * dz - (cat.z - from[1]) * dx;
+      const berth = room.aboard(cat.x, cat.z, cat.y);
+      line.tick(dt, cat.x, cat.z, {
+        tram: berth?.tram,
+        door: berth?.door,
+        platform: s > 0 && s < l && t > -0.2 && t < width ? track : undefined,
+      });
+      // prowl.ts: neyin üstündeyse onunla gider.
+      if (last && berth) {
+        const { section, x: a, z: b, angle } = last,
+          turn = section.angle - angle,
+          u = cat.x - a,
+          v = cat.z - b;
+        cat.x = section.x + u * Math.cos(turn) + v * Math.sin(turn);
+        cat.z = section.z - u * Math.sin(turn) + v * Math.cos(turn);
+        cat.angle -= turn;
+        const y = ground(cat.x, cat.z, cat.y);
+        assert.ok(y < Infinity, `duvara girdi ${time}`);
+        cat.y = y;
+      }
+      stalk(cat, { steer: 0, ...input }, dt, ground);
+      const now = room.aboard(cat.x, cat.z, cat.y)?.section;
+      last = now && { section: now, x: now.x, z: now.z, angle: now.angle };
+    }
+    function walk(p, q, near = 0.25, run = false) {
+      for (let i = 0; i < 1800; i++) {
+        if (Math.hypot(p - cat.x, q - cat.z) < near) return true;
+        cat.angle = Math.atan2(p - cat.x, cat.z - q);
+        pass({ go: true, run });
+      }
+      return false;
+    }
+    assert.ok(walk(...on(l / 2 - 1, 1), 0.5, true), "perona çıkar");
+    while (tram.doors < 1) {
+      pass();
+      assert.ok(time < 60, "tramvay bir dakika içinde gelir");
+    }
+    // En yakın kapıdan içeri.
+    const gate = (depth) => {
+      let best;
+      tram.sections.forEach((s, i) => {
+        const { cab, back, length } = consist[i],
+          side = back ? 1 : -1;
+        for (const v of doors[cab ? "cab" : length > 6 ? "wide" : "mid"]) {
+          const u = side * depth,
+            p = [
+              s.x + u * Math.cos(s.angle) + v * Math.sin(s.angle),
+              s.z - u * Math.sin(s.angle) + v * Math.cos(s.angle),
+            ],
+            far = Math.hypot(p[0] - cat.x, p[1] - cat.z);
+          if (!best || far < best.far) best = { far, p };
+        }
+      });
+      return best.p;
+    };
+    assert.ok(walk(...gate(1.9)));
+    assert.ok(walk(...gate(1.25), 0.1));
+    // Eşikte durana kapı kapanmaz.
+    for (let i = 0; i < 40 / dt; i++) pass();
+    assert.equal(tram.speed, 0);
+    assert.equal(tram.doors, 1);
+    assert.ok(walk(...gate(0), 0.15));
+    const start = [cat.x, cat.z];
+    time = 0;
+    while (tram.next < 2 || tram.doors < 1) {
+      pass();
+      assert.equal(room.aboard(cat.x, cat.z, cat.y)?.tram, track);
+      assert.ok(time < 160);
+    }
+    assert.ok(Math.hypot(cat.x - start[0], cat.z - start[1]) > 600);
+    // Son durakta inene kadar beklenir, sonra yola devam edilir.
+    for (let i = 0; i < 40 / dt; i++) pass();
+    assert.equal(tram.speed, 0);
+    assert.ok(walk(...gate(1.2)));
+    assert.ok(walk(...gate(2.6)));
+    assert.equal(room.aboard(cat.x, cat.z, cat.y), undefined);
+    for (let i = 0; i < 30 / dt; i++) pass();
+    assert.ok(tram.d > tram.stops[1] + 5);
+    assert.ok(ground(cat.x, cat.z, cat.y) < cat.y + 0.1);
+  }
+});
 test("Balıkçı yalnız sakin bekleyen kediye balık atar", async () => {
   const { angler, newDay, wait, enough, haul, grips, ROD } =
     await import("../src/angler.mjs");
@@ -863,7 +994,8 @@ test("Güvercin havalanır, çatıları aşar ve yerine döner", async () => {
     assert.deepEqual([bird.x, bird.y, bird.z], [0.4, 0, -0.3]);
   }
 });
-test("Hayvan, bisiklet ve sürücü dosyaları bütündür", () => {
+test("Hayvan, bisiklet ve sürücü dosyaları bütündür", async () => {
+  const { company } = await import("../src/cabin.mjs");
   const list = JSON.parse(readFileSync("public/animals/animals.json"));
   const bicycle = JSON.parse(readFileSync("public/animals/bicycle.json"));
   const people = JSON.parse(readFileSync("public/people/people.json"));
@@ -883,6 +1015,8 @@ test("Hayvan, bisiklet ve sürücü dosyaları bütündür", () => {
     // Olta tutmayı yalnız balıkçı bilir.
     for (const c of ["fish", "land"])
       assert.equal(c in clips, file === "male_adult_05", `${file} ${c}`);
+    for (const o of company.flat())
+      if (people[o.style].file === file) assert.ok(clips.sit, file);
     const end = Object.values(clips).map(([from, length]) => from + length);
     assert.equal(Math.max(...end) * bones * 12, layout.table[1], file);
     const raw = readFileSync(`public/people/${file}.bin`);

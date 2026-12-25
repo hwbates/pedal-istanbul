@@ -7,11 +7,12 @@ export const consist = [
   { length: 5.2, cab: false, back: false },
   { length: 7.4, cab: true, back: true },
 ];
-const joint = 0.24;
+export const joint = 0.24;
 export const tramLength =
   consist.reduce((sum, c) => sum + c.length, 0) + joint * (consist.length - 1);
 const cruise = 9.5,
   dwell = 18,
+  shut = 1.5,
   layover = 50;
 
 export function tramway({ tracks, platforms }) {
@@ -20,7 +21,7 @@ export function tramway({ tracks, platforms }) {
     // Stop with the vehicle centred on each platform.
     const stops = platforms
       .filter((p) => p.track === k)
-      .map(({ from, to }) => {
+      .map(({ name, from, to }) => {
         const mid = [(from[0] + to[0]) / 2, (from[1] + to[1]) / 2];
         let best = Infinity,
           at = 0;
@@ -29,9 +30,9 @@ export function tramway({ tracks, platforms }) {
             r = Math.hypot(x - mid[0], z - mid[1]);
           if (r < best) [best, at] = [r, d];
         }
-        return at + tramLength / 2;
+        return { name, at: at + tramLength / 2 };
       })
-      .sort((a, b) => a - b);
+      .sort((a, b) => a.at - b.at);
     const tram = {
       d: 0,
       speed: 0,
@@ -39,10 +40,14 @@ export function tramway({ tracks, platforms }) {
       next: 0,
       on: true,
       path,
-      stops,
+      stops: stops.map((s) => s.at),
+      names: stops.map((s) => s.name),
+      /** 0 shut, 1 open; only on the side of the platform. */
+      doors: 0,
       sections: consist.map(() => ({
         x: 0,
         z: 0,
+        angle: 0,
         front: [0, 0],
         rear: [0, 0],
       })),
@@ -51,7 +56,7 @@ export function tramway({ tracks, platforms }) {
   });
   function place(tram) {
     let d = tram.d;
-    consist.forEach(({ length }, i) => {
+    consist.forEach(({ length, back }, i) => {
       const s = tram.sections[i],
         a = tram.path.sample(d),
         b = tram.path.sample(d - length);
@@ -59,6 +64,8 @@ export function tramway({ tracks, platforms }) {
       s.rear = [b.x, b.z];
       s.x = (a.x + b.x) / 2;
       s.z = (a.z + b.z) / 2;
+      // The way its own nose points: the last section runs backwards.
+      s.angle = Math.atan2(a.x - b.x, a.z - b.z) + (back ? Math.PI : 0);
       d -= length + joint;
     });
   }
@@ -88,6 +95,7 @@ export function tramway({ tracks, platforms }) {
       tram.wait = k ? 0 : dwell;
       tram.speed = k ? cruise : 0;
       tram.on = true;
+      tram.doors = 0;
       place(tram);
       if (touches(tram, x, z, 3, 12)) {
         tram.d = tramLength;
@@ -96,9 +104,38 @@ export function tramway({ tracks, platforms }) {
       }
     });
   }
-  function tick(dt, x, z) {
-    for (const tram of vehicles) {
+  /**
+   * `guest` is a cat: which tram it is in, whether in its door, and on whose
+   * platform it waits.
+   * @param {{ tram?: number, door?: boolean, platform?: number }} [guest]
+   */
+  function tick(dt, x, z, guest) {
+    for (const [k, tram] of vehicles.entries()) {
+      const inside = guest?.tram === k;
+      // Nobody waits minutes for a tram that no one can see coming.
+      if (guest?.platform === k) {
+        const seen =
+          tram.on &&
+          tram.sections.some((s) => Math.hypot(s.x - x, s.z - z) < 215);
+        if (!seen && !(tram.on && tram.next === 0)) {
+          tram.on = true;
+          tram.next = 0;
+          tram.wait = tram.doors = 0;
+          tram.speed = cruise;
+          tram.d = Math.max(tramLength, tram.stops[0] - 230);
+          place(tram);
+        }
+      }
       if (tram.wait > 0) {
+        // The doors stay open for whoever stands in them, and at the last
+        // stop until the stowaway has got off.
+        if (tram.on && inside && (guest.door || tram.next >= tram.stops.length))
+          tram.wait = Math.max(tram.wait, shut + 1);
+        const open = tram.on && tram.wait > shut && tram.wait < dwell - 0.4;
+        tram.doors = Math.min(
+          1,
+          Math.max(0, tram.doors + (open ? dt : -dt) / 1.1),
+        );
         tram.wait -= dt;
         tram.speed = 0;
         if (tram.wait <= 0 && !tram.on) {
@@ -113,9 +150,11 @@ export function tramway({ tracks, platforms }) {
       let gap = stop - tram.d;
       // Look along the curve for the cyclist.
       const reach = (tram.speed * tram.speed) / 2 + 14;
-      for (let s = 0; s < reach; s += 1.5) {
+      // A cat beside the rails is on its platform, a rider there is in the way.
+      const width = guest ? 1.4 : 2.1;
+      for (let s = 0; s < reach && !inside; s += guest ? 0.7 : 1.5) {
         const p = tram.path.sample(tram.d + s);
-        if (Math.hypot(p.x - x, p.z - z) < 2.1) {
+        if (Math.hypot(p.x - x, p.z - z) < width) {
           gap = Math.min(gap, Math.max(0, s - 4.5));
           break;
         }

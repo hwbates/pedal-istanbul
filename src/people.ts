@@ -164,6 +164,8 @@ export function pedestrians(
     turn: number;
     x: number;
     z: number;
+    /** In a tram, where src/cabin.mjs keeps the seat. */
+    aboard?: boolean;
   }[] = [];
   const heard: { id: number; x: number; z: number; beat: number }[] = [];
   let riderX = 0,
@@ -197,7 +199,7 @@ export function pedestrians(
         people.add(r.place, r.style, 0, 0, "ride", r.turn, true, dyes[0]);
       for (const a of actors) {
         const dist = Math.hypot(a.x - X, a.z - Z);
-        if (dist < 6) bodies.push([a.x, a.z]);
+        if (dist < 6 && !a.aboard) bodies.push([a.x, a.z]);
         if (dist < REACH)
           people.add(
             a.place,

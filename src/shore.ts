@@ -5,6 +5,7 @@ import { track } from "./motion.mjs";
 import { inside, near, random } from "./math.mjs";
 import { Kit, frame, point, rect, type Frame } from "./masonry";
 import { sign } from "./furniture";
+import { DECK, RAMP, deckAt } from "./cabin.mjs";
 import type { City, P } from "./world";
 
 // The Golden Horn quay, both ferry piers and the T5 stops. Modelled by eye
@@ -127,11 +128,13 @@ function stops(city: City, scene: T.Scene) {
           b = s0 + ((s1 - s0) * (i + 1)) / n;
         const at = (s: number, t: number, h: number): V => {
           const p = point(f, s, t);
-          return [p[0], y(p) + h, p[1]];
+          // It comes down to the pavement at both ends.
+          const down = h > 0 ? deckAt(s, f.l) - DECK : 0;
+          return [p[0], y(p) + h + down, p[1]];
         };
         const face = (A: V, B: V, C: V, D: V) =>
           kit.quad("plain", color, A, B, C, D);
-        face(at(a, t0, hi), at(b, t0, hi), at(b, t1, hi), at(a, t1, hi));
+        face(at(a, t1, hi), at(b, t1, hi), at(b, t0, hi), at(a, t0, hi));
         for (const t of [t0, t1])
           face(at(a, t, lo), at(b, t, lo), at(b, t, hi), at(a, t, hi));
         for (const s of [i ? null : a, i === n - 1 ? b : null])
@@ -139,9 +142,15 @@ function stops(city: City, scene: T.Scene) {
             face(at(s, t0, lo), at(s, t1, lo), at(s, t1, hi), at(s, t0, hi));
       }
     }
-    slab(0, f.l, -W, 0, -0.4, 0.3, "#aaa9a5");
-    slab(0, f.l, -0.34, 0.01, 0.1, 0.306, "#c9c7c1");
-    slab(1, f.l - 1, -1.02, -0.5, 0.25, 0.314, "#e3bd3c");
+    for (const [a, b] of [
+      [0, RAMP],
+      [RAMP, f.l - RAMP],
+      [f.l - RAMP, f.l],
+    ]) {
+      slab(a, b, -W, 0, -0.4, 0.3, "#aaa9a5");
+      slab(a, b, -0.34, 0.01, -0.1, 0.306, "#c9c7c1");
+    }
+    slab(RAMP, f.l - RAMP, -1.02, -0.5, 0.25, 0.314, "#e3bd3c");
     // Glazed guard rail at the back.
     slab(0.4, f.l - 0.4, -W + 0.06, -W + 0.11, 1.3, 1.35, steel);
     for (let s = 0.4; s < f.l; s += 1.98) {
@@ -908,13 +917,13 @@ export function shoreline(city: City, scene: T.Scene, sky: T.Texture) {
     },
   };
 }
-// Platforms and piers the bicycle has to go around.
-export const shoreEdges = (city: City): [P, P][] =>
-  [
-    ...city.tram.platforms.map((o) => ({ ...o, depth: o.width })),
-    ...city.piers,
-  ].flatMap(({ from, to, depth }) => {
+// Platforms and piers the bicycle has to go around; a cat walks onto the first.
+const around = (areas: { from: P; to: P; depth: number }[]): [P, P][] =>
+  areas.flatMap(({ from, to, depth }) => {
     const f = frame(from, to),
       p = rect(f, 0, f.l, -depth, 0);
     return p.map((a, i): [P, P] => [a, p[(i + 1) % 4]]);
   });
+export const pierEdges = (city: City) => around(city.piers);
+export const platformEdges = (city: City) =>
+  around(city.tram.platforms.map((o) => ({ ...o, depth: o.width })));

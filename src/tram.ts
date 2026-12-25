@@ -2,19 +2,33 @@ import * as T from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { heightAt } from "./terrain.mjs";
 import { consist, tramway } from "./trams.mjs";
+import { FLOOR, LIFT, cabin, company, rows } from "./cabin.mjs";
+import type { Clip } from "./crowd";
 import { sign } from "./furniture";
+import { saloons, ticker } from "./saloon";
 import type { City, P } from "./world";
 
 // Five-section low-floor tram in the navy T5 livery, drawn from photographs.
 type V = [number, number, number];
-type Section = { x: number; z: number; front: P; rear: P };
-type Vehicle = { on: boolean; speed: number; sections: Section[] };
+type Section = { x: number; z: number; angle: number; front: P; rear: P };
+type Vehicle = {
+  on: boolean;
+  speed: number;
+  wait: number;
+  next: number;
+  names: string[];
+  doors: number;
+  sections: Section[];
+};
+/** From here on one sees that the windows are windows. */
+const CLOSE = 42;
 const navy = "#1c2f6e",
   glass = "#18212b",
   white = "#e9ebec",
   aqua = "#58cfc4";
 
-function section(length: number, cab: boolean) {
+/** `nose`: only what stands in front of the driver, and the roof. */
+function section(length: number, cab: boolean, ends = false) {
   const xyz: number[] = [],
     rgb: number[] = [];
   const tone = new T.Color();
@@ -42,13 +56,14 @@ function section(length: number, cab: boolean) {
         [X, Y, K, color] = profile[i];
       const end = cab ? half - nose : half;
       const at = (w: number, h: number, z: number): V => [s * w, h, z];
-      quad(
-        at(x, y, -half),
-        at(x, y, end),
-        at(X, Y, end),
-        at(X, Y, -half),
-        color,
-      );
+      if (!ends)
+        quad(
+          at(x, y, -half),
+          at(x, y, end),
+          at(X, Y, end),
+          at(X, Y, -half),
+          color,
+        );
       if (cab) {
         const tip = 0.74;
         quad(
@@ -79,13 +94,13 @@ function section(length: number, cab: boolean) {
       );
     const usable = cab ? length - nose - 0.6 : length - 0.5,
       mid = cab ? -nose / 2 : 0;
-    strip(mid, usable, 0.98, 0.05, "#3e58a6");
+    if (!ends) strip(mid, usable, 0.98, 0.05, "#3e58a6");
     const doors = cab ? [mid - 0.9] : length > 6 ? [-1.55, 1.55] : [];
-    for (const z of doors) {
+    for (const z of ends ? [] : doors) {
       strip(z, 1.42, 0.36, 2.34, "#0f151c");
       for (const e of [-0.35, 0.35]) strip(z + e, 0.56, 0.6, 1.95, "#33414c");
     }
-    for (let z = mid - usable / 2; z <= mid + usable / 2; z += 1.45)
+    for (let z = mid - usable / 2; !ends && z <= mid + usable / 2; z += 1.45)
       if (!doors.some((d) => Math.abs(d - z) < 0.8))
         strip(z, 0.07, 1.05, 1.68, "#0b0f13");
     if (cab) {
@@ -183,12 +198,19 @@ function section(length: number, cab: boolean) {
     parts.push(b);
   };
   // Concertina joint, roof equipment and wheels.
-  block(0, 1.72, -half - 0.12, 2.36, 2.9, 0.3, "#15181b");
+  if (!ends) block(0, 1.72, -half - 0.12, 2.36, 2.9, 0.3, "#15181b");
   if (!cab) block(0, 3.52, 0, 1.5, 0.24, length * 0.6, "#c4c8ca");
   if (cab || length > 6)
-    for (const z of [-0.9, 0.9]) block(0, 0.27, z, 1.6, 0.4, 0.62, "#17191b");
+    for (const z of [-0.9, 0.9])
+      block(0, ends ? 0.17 : 0.27, z, 1.6, ends ? 0.3 : 0.4, 0.62, "#17191b");
   return mergeGeometries(parts)!;
 }
+
+const sayNext = ({ names, next, wait }: Vehicle) =>
+  next >= names.length
+    ? "SON DURAK · " + names.at(-1)!.toLocaleUpperCase("tr")
+    : (wait > 0 ? "T5 · SIRADAKİ " : "SIRADAKİ ") +
+      names[next].toLocaleUpperCase("tr");
 
 export function trams(city: City, scene: T.Scene, sky: T.Texture) {
   const material = new T.MeshPhongMaterial({
@@ -202,6 +224,19 @@ export function trams(city: City, scene: T.Scene, sky: T.Texture) {
   });
   const cache = new Map<string, T.BufferGeometry>();
   const lines = tramway(city.tram);
+  const inside = saloons(material, sky),
+    room = cabin(lines.vehicles, (x: number, z: number) =>
+      heightAt(city.terrain, x, z),
+    );
+  const actors: {
+    place: T.Matrix4;
+    style: number;
+    clip: Clip;
+    turn: number;
+    x: number;
+    z: number;
+    aboard: true;
+  }[] = [];
   const vehicles = (lines.vehicles as Vehicle[]).map((tram, k) => {
     const panel = sign(512, 96, (c) => {
       c.fillStyle = "#0d1013";
@@ -212,58 +247,156 @@ export function trams(city: City, scene: T.Scene, sky: T.Texture) {
       c.font = "bold 64px monospace";
       c.fillText(k ? "T5 EMİNÖNÜ" : "T5 ALİBEYKÖY", 256, 52, 470);
     });
-    const meshes = consist.map(({ length, cab, back }) => {
+    const cars = consist.map(({ length, cab, back }) => {
       const key = length + "," + cab;
       if (!cache.has(key)) cache.set(key, section(length, cab));
-      const mesh = new T.Mesh(cache.get(key)!, material);
-      mesh.matrixAutoUpdate = false;
-      mesh.castShadow = false;
-      mesh.receiveShadow = true;
+      const root = new T.Group();
+      root.matrixAutoUpdate = false;
+      const shell = new T.Mesh(cache.get(key)!, material);
+      shell.receiveShadow = true;
+      root.add(shell);
       if (cab) {
         const led = new T.Mesh(new T.PlaneGeometry(1.35, 0.24), panel);
         led.position.set(0, 2.56, length / 2 - 0.57);
         led.rotation.x = -0.39;
-        mesh.add(led);
+        root.add(led);
         const lights = new T.Mesh(
           new T.PlaneGeometry(1.5, 0.08),
           new T.MeshBasicMaterial({ color: back ? "#e0332c" : "#fff6d8" }),
         );
         lights.position.set(0, 0.6, length / 2 + 0.02);
-        mesh.add(lights);
+        root.add(lights);
       }
-      scene.add(mesh);
-      return mesh;
+      scene.add(root);
+      return {
+        root,
+        shell,
+        room: undefined as ReturnType<typeof inside> | undefined,
+      };
     });
-    return { tram, meshes };
+    const people = company[k].map((o, i) => {
+      const [v, way] =
+        rows[
+          consist[o.section].cab
+            ? "cab"
+            : consist[o.section].length > 6
+              ? "wide"
+              : "mid"
+        ][o.row];
+      const actor = {
+        place: new T.Matrix4(),
+        style: o.style,
+        clip: "sit" as Clip,
+        turn: 0,
+        x: Infinity,
+        z: Infinity,
+        aboard: true as const,
+      };
+      actors.push(actor);
+      return {
+        actor,
+        section: o.section,
+        phase: i * 0.29,
+        seat: new T.Matrix4()
+          .makeRotationY(way > 0 ? 0 : Math.PI)
+          .setPosition(o.u, FLOOR, v),
+      };
+    });
+    return { tram, cars, people, board: ticker() };
   });
+  let clock = 0;
+  /** The track on whose platform somebody stands. */
+  function waits(px: number, pz: number) {
+    return city.tram.platforms.find(({ from, to, width }) => {
+      const l = Math.hypot(to[0] - from[0], to[1] - from[1]),
+        dx = (to[0] - from[0]) / l,
+        dz = (to[1] - from[1]) / l,
+        s = (px - from[0]) * dx + (pz - from[1]) * dz,
+        t = (px - from[0]) * dz - (pz - from[1]) * dx;
+      return s > 0 && s < l && t > -0.2 && t < width;
+    })?.track;
+  }
   const z = new T.Vector3(),
     x = new T.Vector3(),
     y = new T.Vector3();
   return {
     reset: lines.reset,
     hit: lines.hit,
+    actors,
+    room,
     vehicles: lines.vehicles as Vehicle[],
-    tick(dt: number, px: number, pz: number) {
-      lines.tick(dt, px, pz);
+    /** `paws` is the height of a cat, and missing for a bicycle. */
+    tick(dt: number, px: number, pz: number, paws?: number) {
+      clock += dt;
+      const berth = paws === undefined ? undefined : room.aboard(px, pz, paws);
+      lines.tick(
+        dt,
+        px,
+        pz,
+        paws === undefined
+          ? undefined
+          : { tram: berth?.tram, door: berth?.door, platform: waits(px, pz) },
+      );
       let near = false;
-      for (const { tram, meshes } of vehicles)
+      for (const { tram, cars, people, board } of vehicles) {
+        const close =
+          tram.on &&
+          tram.sections.some((s) => Math.hypot(s.x - px, s.z - pz) < CLOSE);
         tram.sections.forEach((s, i) => {
-          const mesh = meshes[i];
-          mesh.visible = tram.on && Math.hypot(s.x - px, s.z - pz) < 210;
-          if (!mesh.visible) return;
+          const car = cars[i],
+            { root } = car;
+          root.visible = tram.on && Math.hypot(s.x - px, s.z - pz) < 210;
+          if (!root.visible) return;
           near = true;
+          const { length, cab, back } = consist[i];
           const [a, b] = [s.rear, s.front];
           const p = heightAt(city.terrain, a[0], a[1]),
             q = heightAt(city.terrain, b[0], b[1]);
           z.set(b[0] - a[0], q - p, b[1] - a[1]).normalize();
-          if (consist[i].back) z.negate();
+          if (back) z.negate();
           x.set(0, 1, 0).cross(z).normalize();
           y.copy(z).cross(x);
-          mesh.matrix
+          root.matrix
             .makeBasis(x, y, z)
-            .setPosition(s.x, (p + q) / 2 + 0.06, s.z);
+            .setPosition(s.x, (p + q) / 2 + LIFT, s.z);
+          root.matrixWorldNeedsUpdate = true;
+          if (close && !car.room) {
+            car.room = inside(
+              cab ? "cab" : length > 6 ? "wide" : "mid",
+              length,
+              back,
+              section(length, cab, true),
+            );
+            root.add(car.room.group);
+            if (!cab) board.hang(car.room.group, 0);
+          }
+          car.shell.visible = !close;
+          if (car.room) {
+            car.room.group.visible = close;
+            if (close) car.room.open(tram.doors);
+          }
         });
+        if (close) board.say(sayNext(tram));
+        for (const { actor, section, seat, phase } of people) {
+          const s = tram.sections[section];
+          actor.x = close ? s.x : Infinity;
+          actor.z = s.z;
+          actor.turn = (clock / 9 + phase) % 1;
+          actor.place.multiplyMatrices(cars[section].root.matrix, seat);
+        }
+      }
       return near;
+    },
+    /** What the sign in the tram says to somebody aboard. */
+    news(px: number, pz: number, paws: number) {
+      const berth = room.aboard(px, pz, paws);
+      if (!berth) return;
+      const { tram } = vehicles[berth.tram];
+      return {
+        rides: tram.speed > 1,
+        sign: sayNext(tram),
+        next: tram.names[tram.next],
+      };
     },
   };
 }

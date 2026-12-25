@@ -146,6 +146,22 @@ function talking(u) {
           ),
   );
 }
+/** Riding along, swaying a little, now and then a look out of the window. */
+function sitting(u) {
+  const a = u * Math.PI * 2;
+  return seated(
+    [
+      -0.06,
+      0.05,
+      0.12 + 0.01 * Math.sin(a * 2),
+      0.17 + 0.01 * Math.sin(a * 2),
+      0.14,
+      0.05 + 0.03 * Math.sin(a),
+    ],
+    0.2 * Math.sin(a) * Math.abs(Math.sin(a)),
+    lap,
+  );
+}
 /** Both hands on a rod that points up over the water. */
 function holding(angle) {
   const g = grips(angle);
@@ -210,8 +226,20 @@ const postures = [
   ["ride", 24, riding],
   ["tea", 56, drinking],
   ["chat", 40, talking],
-  ["fish", 40, fishing, "male_adult_05"],
-  ["land", 64, landing, "male_adult_05"],
+  ["fish", 40, fishing, ["male_adult_05"]],
+  ["land", 64, landing, ["male_adult_05"]],
+  // Those of `company` in src/cabin.mjs.
+  [
+    "sit",
+    24,
+    sitting,
+    [
+      "female_adult_05",
+      "business_female_02",
+      "male_adult_10",
+      "business_male_02",
+    ],
+  ],
 ];
 
 const file = "public/people/people.json";
@@ -429,7 +457,7 @@ for (const entry of list) {
   entry.mouth = mouth.map((v) => +v.toFixed(4));
   let next = old / size;
   for (const [name, count, shape, only] of postures) {
-    if (only && only !== entry.file) continue;
+    if (only && !only.includes(entry.file)) continue;
     entry.clips[name] = [next, count];
     next += count;
     for (let f = 0; f < count; f++)

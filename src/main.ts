@@ -5,7 +5,7 @@ import { birds } from "./birds";
 import { coats, type Coat } from "./kitty";
 import { together } from "./together";
 import { orders } from "./orders";
-import { shoreEdges } from "./shore";
+import { pierEdges, platformEdges } from "./shore";
 import { yards } from "./landmarks";
 import { stairEdges } from "./houses";
 import { stepEdges } from "./steps";
@@ -113,6 +113,7 @@ const {
   shop,
   damlar,
   fisher,
+  tram,
 } = await world(city, scene, sky, glow);
 scene.background = sky;
 scene.backgroundIntensity = 1.57;
@@ -130,13 +131,14 @@ let segment = Math.min(
 const segments = city.roads.flatMap((r) =>
   r.p.slice(1).map((b, i) => ({ r, a: r.p[i], b })),
 );
-const barriers = [
+const fixed = [
   ...yards(city.buildings),
   ...stairEdges(city),
   ...stepEdges(city),
-  ...shoreEdges(city),
+  ...pierEdges(city),
   ...fountainEdges(city),
 ];
+const barriers = [...fixed, ...platformEdges(city)];
 const blocks = city.buildings.map(({ p }) => ({
   p,
   x: Math.min(...p.map((a) => a[0])),
@@ -208,7 +210,7 @@ function startRide() {
 const audio = sound(city, noises);
 
 // Bicycle or cat: everything else in the street stays the same.
-const place = perches(city, barriers, lots, roofs);
+const place = perches(city, fixed, lots, roofs, tram.room);
 const flocks = birds(city, beasts, place.ground, cars);
 let airtime = 0;
 let cat: { coat: Coat; life: ReturnType<typeof prowl> } | undefined,
@@ -228,14 +230,25 @@ const call = () => {
 const aloft = () => !!cat && !!damlar?.aloft(x, z, cat.life.cat.y);
 function wear(coat: Coat) {
   cat?.life.dispose();
-  // Trams and people only count for a cat that is down among them.
+  // People only count for a cat that is down among them.
   const ground = (p: number, q: number, y?: number) =>
     (y === undefined || y < heightAt(terrain, p, q) + 2.4) && bump([p, q])
       ? Infinity
       : place.ground(p, q, y);
   cat = {
     coat,
-    life: prowl(scene, cam, coat, { ...place, step: ground }, { x, z, angle }),
+    life: prowl(
+      scene,
+      cam,
+      coat,
+      {
+        ...place,
+        step: ground,
+        roof: (p, q) => Math.min(place.roof(p, q), tram.room.ceiling(p, q)),
+        cabin: (p, q, y) => tram.room.aboard(p, q, y)?.section,
+      },
+      { x, z, angle },
+    ),
   };
 }
 function become(coat?: Coat) {
@@ -474,12 +487,17 @@ function hud() {
       best = dist;
     }
   }
-  const up = aloft();
+  const up = aloft(),
+    trip = cat && tram.news(x, z, cat.life.cat.y);
   el("street").textContent = shop?.inside(x, z)
     ? "Sahaf"
-    : up
-      ? "Damlar"
-      : name;
+    : trip
+      ? trip.next
+        ? "T5 · Sıradaki " + trip.next
+        : "T5 · Son durak"
+      : up
+        ? "Damlar"
+        : name;
   const incline = Math.round(grade(terrain, x, z, angle) * 100);
   el("incline").textContent =
     (incline > 0 ? "↗ " : incline < 0 ? "↘ " : "→ ") +
@@ -607,6 +625,16 @@ function frame(now: number) {
           "Beklemeyi bilene düşer. Rastgele!",
         );
     }
+    if (cat) {
+      const trip = tram.news(x, z, cat.life.cat.y);
+      if (trip) dirty = true;
+      if (trip?.rides && trip.next)
+        found(
+          "tramvay",
+          "Tramvay kaçağı oldun",
+          `Kedilere bilet sorulmaz. Sıradaki durak ${trip.next}.`,
+        );
+    }
     if (cat && damlar && damlar.near(x, cat.life.cat.y, z) < 1.6)
       found("damlar", "Dam meclisini buldun", "Bir minderi hep boş tutarlar.");
     audio.tick(dt, {
@@ -677,7 +705,7 @@ function frame(now: number) {
   // Eyes adapt within a second or two, faster than that would flicker.
   const wanted = shop?.inside(x, z)
     ? 1.6
-    : aloft()
+    : aloft() || (cat && tram.room.aboard(x, z, cat.life.cat.y))
       ? 1.08
       : glow.exposure(x, z, angle);
   renderer.toneMappingExposure = settled

@@ -199,6 +199,7 @@ export async function world(
   labels(scene, city);
   const coast = shoreline(city, scene, sky);
   const line = trams(city, scene, sky);
+  people.actors.push(...line.actors);
   boundaryWalls(scene, city, leaves, patina);
   const showCats = streetCats(city, scene, pets, traffic.active, shadow);
   const [update, stone, asphalt, grass, path] = await Promise.all([
@@ -515,8 +516,9 @@ export async function world(
       line.hit(p) ||
       people.hit(p) ||
       dogs.hit(p),
-    /** Trams and people stand in the way of a cat, too. */
-    bump: (p: P) => line.hit(p) || people.hit(p) || dogs.hit(p),
+    /** People stand in the way of a cat, too; a tram it may enter. */
+    tram: line,
+    bump: (p: P) => people.hit(p) || dogs.hit(p),
     beasts,
     shop,
     damlar,
@@ -557,8 +559,8 @@ export async function world(
       const high = paws !== undefined && !!damlar?.aloft(x, z, paws);
       const awake = dogs.tick(dt, x, z, paws !== undefined && !high);
       const cars = traffic.tick(dt, x, z, pets, aboard || high);
+      const riding = line.tick(dt, x, z, paws);
       const walking = people.tick(dt, time, x, z, v, angle, delivery);
-      const riding = line.tick(dt, x, z);
       coast.flow(time, x, z);
       const cosy = shop?.tick(dt, x, z);
       const party = damlar?.tick(dt, x, z, paws);

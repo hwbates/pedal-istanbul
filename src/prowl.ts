@@ -11,7 +11,13 @@ export type Paws = {
   jump: boolean;
 };
 type Place = ReturnType<typeof perches> & {
-  /** Like ground, with trams and people in the way. */
+  /** The section of a tram that somebody stands in. */
+  cabin: (
+    x: number,
+    z: number,
+    y: number,
+  ) => { x: number; z: number; angle: number } | undefined;
+  /** Like ground, with people in the way. */
   step: (x: number, z: number, y?: number) => number;
 };
 
@@ -61,7 +67,7 @@ export function prowl(
   scene: T.Scene,
   cam: T.PerspectiveCamera,
   coat: Coat,
-  { ground, ride, roof, step, leap, outward }: Place,
+  { ground, ride, roof, step, leap, outward, cabin }: Place,
   start: { x: number; z: number; angle: number },
 ) {
   const floor = (x: number, z: number, at?: number) => {
@@ -76,7 +82,7 @@ export function prowl(
   );
   const model = kitty(scene, coat),
     shade = patch(scene);
-  let car: ReturnType<Place["ride"]>,
+  let car: ReturnType<Place["cabin"]>,
     seat = { x: 0, z: 0, angle: 0 };
   let eyes = false,
     follow = cat.angle,
@@ -107,7 +113,9 @@ export function prowl(
       }
     }
     stalk(cat, paws, dt, step, roof, leap);
-    car = cat.air ? undefined : ride(cat.x, cat.z, cat.y);
+    car = cat.air
+      ? undefined
+      : (cabin(cat.x, cat.z, cat.y) ?? ride(cat.x, cat.z, cat.y));
     if (car) seat = { x: car.x, z: car.z, angle: car.angle };
 
     // It lies along whatever is under its front and hind paws.
@@ -197,10 +205,12 @@ export function prowl(
       }
       return back;
     };
+    // Under a low ceiling it rather comes closer than up.
+    const inside = roof(cat.x, cat.z) < Infinity;
     const level = 0.3 - lookY * 0.9;
     let up = level,
       room = clear(level);
-    for (let k = 1; k <= 5 && room < 1.05; k++) {
+    for (let k = 1; k <= 5 && room < (inside ? 0.75 : 1.05); k++) {
       const other = clear(level + k * 0.17);
       if (other > room + 0.1) [room, up] = [other, level + k * 0.17];
     }

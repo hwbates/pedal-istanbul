@@ -9,6 +9,8 @@ type Info = { loop?: number; cuts?: number[][] };
 export type Noises = {
   cars: { x: number; z: number; angle: number; speed: number }[];
   trams: {
+    /** 0 shut, 1 open. */
+    doors: number;
     on: boolean;
     speed: number;
     sections: { x: number; z: number }[];
@@ -268,6 +270,7 @@ export function sound(city: City, noises: Noises) {
   const beats = new Map<number, number>();
   const waiting = new Map<object, number>();
   const stood = new Map<object, boolean>();
+  const ajar = new Map<object, number>();
 
   function around({ x, z }: Rider, side: (x: number, z: number) => number) {
     let nearest = Infinity;
@@ -384,6 +387,13 @@ export function sound(city: City, noises: Noises) {
       const stands = t.speed < 0.05;
       if (stood.get(t) && !stands) once("gong", 0.45 * fade(d, 4, 90), where);
       stood.set(t, stands);
+      // Two notes before the doors move, and the air that moves them.
+      const was = ajar.get(t) ?? t.doors;
+      if (d < 30 && t.doors !== was && (was === 0 || was === 1)) {
+        tackle("doors", fade(d, 3, 30));
+        chime(was === 0 ? [784, 1047] : [1047, 784], 0.1 * fade(d, 3, 30));
+      }
+      ajar.set(t, t.doors);
       const loud = fade(d, 3, 75) * clamp(t.speed / 9);
       if (loud > rumble) [rumble, from, pace] = [loud, where, t.speed];
     }
@@ -450,13 +460,32 @@ export function sound(city: City, noises: Noises) {
     else if (ctx) wake();
   });
 
+  function chime(notes: number[], volume: number) {
+    if (!ctx || muted || quiet || volume < 0.002) return;
+    notes.forEach((note, i) => {
+      const from = ctx!.currentTime + i * 0.22,
+        tone = ctx!.createOscillator(),
+        gain = ctx!.createGain();
+      tone.frequency.value = note;
+      gain.gain.setValueAtTime(0, from);
+      gain.gain.linearRampToValueAtTime(volume, from + 0.012);
+      gain.gain.exponentialRampToValueAtTime(0.0005, from + 0.42);
+      tone.connect(gain).connect(street);
+      tone.start(from);
+      tone.stop(from + 0.45);
+    });
+  }
   /** Water and fish: short bursts of noise through one resonance. */
-  function tackle(kind: "plop" | "splash" | "slap" | "munch") {
+  function tackle(
+    kind: "plop" | "splash" | "slap" | "munch" | "doors",
+    volume = 1,
+  ) {
     if (!ctx || muted || quiet) return;
     const [from, to, length, loud, sharp] = {
       plop: [900, 260, 0.13, 0.5, 5],
       splash: [2600, 700, 0.5, 0.3, 0.8],
       slap: [1500, 380, 0.09, 0.55, 1.6],
+      doors: [3400, 1500, 0.8, 0.12, 0.7],
       munch: [2300, 1200, 0.07, 0.22, 2.4],
     }[kind];
     const now = ctx.currentTime,
@@ -469,7 +498,7 @@ export function sound(city: City, noises: Noises) {
     tone.frequency.setValueAtTime(from * (0.9 + Math.random() * 0.2), now);
     tone.frequency.exponentialRampToValueAtTime(to, now + length);
     gain.gain.setValueAtTime(0, now);
-    gain.gain.linearRampToValueAtTime(loud, now + 0.006);
+    gain.gain.linearRampToValueAtTime(loud * volume, now + 0.006);
     gain.gain.exponentialRampToValueAtTime(0.001, now + length);
     node.connect(tone).connect(gain).connect(street);
     node.start(now, Math.random(), length + 0.05);

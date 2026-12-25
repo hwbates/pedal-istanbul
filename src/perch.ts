@@ -3,6 +3,7 @@ import { heightAt } from "./terrain.mjs";
 import { NOOK, nook } from "./nook.mjs";
 import { ROOFS, eaves } from "./eaves.mjs";
 import { KERB, angler } from "./angler.mjs";
+import { platform } from "./cabin.mjs";
 import type { City, P } from "./world";
 
 /** A car one can stand on; `lid` gives its height along its length. */
@@ -29,6 +30,8 @@ export function perches(
   barriers: [P, P][],
   parked: Lid[],
   moving: Lid[],
+  /** The inside of a tram, which goes wherever it likes. */
+  cabin?: { ground: (x: number, z: number) => number | undefined },
 ) {
   type Test = (x: number, z: number, base: number, y?: number) => number;
   // Everything lies in the squares of a grid that it touches.
@@ -64,6 +67,16 @@ export function perches(
           (high && ROOFS.includes(id) ? high.roof(id, x, z) : Infinity)
         : -Infinity,
     );
+  for (const { from, to, width } of city.tram.platforms) {
+    const l = Math.hypot(to[0] - from[0], to[1] - from[1]),
+      dx = (to[0] - from[0]) / l,
+      dz = (to[1] - from[1]) / l;
+    add(box([from, to], width), (x, z, base) => {
+      const u = x - from[0],
+        v = z - from[1];
+      return base + platform(l, width, u * dx + v * dz, u * dz - v * dx);
+    });
+  }
   // The stones along the water stand a little higher.
   city.shore.near.slice(1).forEach((q, i) => {
     const p = city.shore.near[i];
@@ -158,6 +171,9 @@ export function perches(
   /** `at` is the height of whoever asks; without it, what is on top. */
   function ground(x: number, z: number, at?: number) {
     const [left, up, right, down] = city.box;
+    // Its floor also counts where it crosses the water.
+    const deck = at === undefined ? undefined : cabin?.ground(x, z);
+    if (deck !== undefined) return deck;
     if (x < left || x > right || z < up || z > down) return Infinity;
     const base = heightAt(city.terrain, x, z);
     let y = base + 0.005;

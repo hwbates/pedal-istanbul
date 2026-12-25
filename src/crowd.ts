@@ -12,6 +12,8 @@ export type Clip =
   | "ride"
   | "tea"
   | "chat"
+  // In the tram, hands in the lap; not everybody has learnt it.
+  | "sit"
   // Only the angler knows these two.
   | "fish"
   | "land";

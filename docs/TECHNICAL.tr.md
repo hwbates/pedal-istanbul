@@ -94,6 +94,8 @@ Damlara da yalnız kedi çıkar. `src/eaves.mjs` Vodina Caddesi'ndeki kedi merdi
 
 Fener iskelesinin yanındaki rıhtımda bir balıkçı oturur. `src/angler.mjs` yerini, oltasının açısını, balığın yolunu ve bekleyişin kurallarını tutar: yanında altı saniye kıpırdamadan duran kediye istavrit atar, sonrakiler için on dört saniye bekletir. `src/quayside.ts` onu ve eşyalarını çizer. Oltayla oturma ve atma hareketlerini `scripts/postures.mjs` yalnız `male_adult_05` modeline öğretir. Balıkçı uydurmadır, rıhtım gerçek kıyı çizgisidir.
 
+Kedi T5'e de binebilir. `src/cabin.mjs` vagonun tabanını, kapı aralıklarını, koltuklarını ve peronun rampalarını tutar; `src/trams.mjs` kapıları yalnız peron tarafında açar, eşikte duran kediyi bekler ve son duraktan kedi inmeden kalkmaz. Peronda kedi varken görünürde tramvay yoksa bir sonraki hattın başından yola çıkar. `src/saloon.ts` vagonun içini kırk iki metreden yakında çizer, uzaktan `src/tram.ts` içindeki kapalı gövde görünür. Koltuk düzeni ve yolcular temsilîdir. Bisiklet perona ve tramvaya giremez.
+
 Bulunan yerler `localStorage` içinde `sirlar` altında durur, keşif notu yalnız ilk girişte çıkar.
 
 ## Yokuş ve kedi testi
