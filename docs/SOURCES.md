@@ -36,6 +36,10 @@ OSM’den türetilen harita veritabanı ODbL 1.0 kapsamında dağıtılır. Kayn
 - [Grass Path 2](https://polyhaven.com/a/grass_path_2) · [Aerial Grass Rock](https://polyhaven.com/a/aerial_grass_rock)
 - [Kloofendal 48d Partly Cloudy Pure Sky](https://polyhaven.com/a/kloofendal_48d_partly_cloudy_puresky)
 
+## People · İnsanlar
+
+[Microsoft Rocketbox Avatar Library](https://github.com/microsoft/Microsoft-Rocketbox) · MIT, © 2020 Microsoft — ten avatars and four motion clips, reduced for the browser. On avatar ve dört hareket, tarayıcı için sadeleştirildi. [Files / Dosyalar](../public/people), [conversion / dönüştürme](../scripts/people.mjs), [licence text / lisans metni](../public/CREDITS.txt).
+
 ## Visual references · Görsel referanslar
 
 [Wikimedia Commons](https://commons.wikimedia.org/) photographs informed selected [houses](../data/houses.json), [landmarks](../src/landmarks.ts), [Vodina details](../src/vodina.ts) and the [waterfront](../src/shore.ts). The technical notes record examples including *T5 tram at Balat station (1)*, *(3)*, *T5 Fener station*, *Fener İskelesi* and *Balat İskelesi*. The project does not ship those photographs. Individual file links and author credits are incomplete. A useful first contribution is to identify a specific Commons file, its author and licence, and the feature it informed.
@@ -48,6 +52,6 @@ Seçili evler, simge yapılar, Vodina ve sahil için Wikimedia Commons fotoğraf
 
 ## Software · Yazılım
 
-[Dependency list / Bağımlılıklar](../package.json) · [Pinned versions / Sabit sürümler](../package-lock.json). Three.js renders the game, fast-xml-parser reads OSM, GeoTIFF reads elevation, Clipper constructs sidewalks and Earcut triangulates surfaces. TypeScript and Vite support the browser build. Each package retains its upstream licence.
+[Dependency list / Bağımlılıklar](../package.json) · [Pinned versions / Sabit sürümler](../package-lock.json). Three.js renders the game, fast-xml-parser reads OSM, GeoTIFF reads elevation, Clipper constructs sidewalks, Earcut triangulates surfaces and meshoptimizer reduces the avatars. TypeScript and Vite support the browser build. Each package retains its upstream licence.
 
-Three.js sahneyi çizer. fast-xml-parser OSM verisini, GeoTIFF kotları okur. Clipper kaldırımları oluşturur, Earcut yüzeyleri üçgenlere böler. TypeScript ve Vite tarayıcı sürümünü hazırlar. Her paketin kendi lisansı geçerlidir.
+Three.js sahneyi çizer. fast-xml-parser OSM verisini, GeoTIFF kotları okur. Clipper kaldırımları oluşturur, Earcut yüzeyleri üçgenlere böler, meshoptimizer insan modellerini sadeleştirir. TypeScript ve Vite tarayıcı sürümünü hazırlar. Her paketin kendi lisansı geçerlidir.

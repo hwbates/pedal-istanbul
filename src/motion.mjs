@@ -23,6 +23,45 @@ export function walker(route, time) {
     weight: Math.min(1, walk * 5, (duration - walk) * 5),
   };
 }
+/**
+ * Moves the offset `step` of a walker out of the way of a bicycle: people look
+ * about a second ahead and keep clear of the line it is going to take.
+ */
+export function sidestep(step, walker, rider, dt) {
+  const x = walker.x + step[0],
+    z = walker.z + step[1];
+  const fx = Math.sin(rider.heading),
+    fz = -Math.cos(rider.heading);
+  const dx = x - rider.x,
+    dz = z - rider.z;
+  const ahead = Math.max(1, rider.speed * 1.3 + 1);
+  const along = dx * fx + dz * fz;
+  const near = Math.max(0, Math.min(ahead, along));
+  const ax = dx - fx * near,
+    az = dz - fz * near,
+    gap = Math.hypot(ax, az);
+  let wantX = 0,
+    wantZ = 0;
+  if (rider.speed > 0.4 && along > -0.8 && gap < 1.15) {
+    // Straight in the way: leave to the right of the bicycle.
+    const ux = gap > 0.05 ? ax / gap : -fz,
+      uz = gap > 0.05 ? az / gap : fx;
+    wantX = step[0] + ux * (1.15 - gap);
+    wantZ = step[1] + uz * (1.15 - gap);
+    const far = Math.hypot(wantX, wantZ);
+    if (far > 1.2) {
+      wantX *= 1.2 / far;
+      wantZ *= 1.2 / far;
+    }
+  } else if (gap < 1.7 && along > -1.5 && along < ahead + 1) return;
+  const mx = wantX - step[0],
+    mz = wantZ - step[1],
+    m = Math.hypot(mx, mz);
+  if (!m) return;
+  const pace = Math.min(1, ((wantX || wantZ ? 2.4 : 0.7) * dt) / m);
+  step[0] += mx * pace;
+  step[1] += mz * pace;
+}
 export function track(points) {
   const lengths = [0];
   for (let i = 1; i < points.length; i++)

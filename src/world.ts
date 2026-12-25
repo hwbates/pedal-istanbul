@@ -494,7 +494,7 @@ export async function world(
       scene.add(mesh);
     }
   return {
-    hit: (p: P) => traffic.hit(p) || line.hit(p),
+    hit: (p: P) => traffic.hit(p) || line.hit(p) || people.hit(p),
     resetLife(x: number, z: number) {
       time = 0;
       traffic.reset(x, z);
@@ -514,7 +514,7 @@ export async function world(
       pets.length = 0;
       const cats = showCats(dt, x, z, v, angle);
       const cars = traffic.tick(dt, x, z, pets);
-      const walking = people(time, x, z, delivery);
+      const walking = people.tick(dt, time, x, z, v, angle, delivery);
       const riding = line.tick(dt, x, z);
       coast.flow(time, x, z);
       return cats || riding || cars || walking || city.vegetation.wind > 0;

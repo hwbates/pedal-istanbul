@@ -327,7 +327,7 @@ test("Kedi bisikleti bekler, karşı kaldırıma yürür ve döner", () => {
   assert.deepEqual(ends.slice(0, 2), [2, -2]);
 });
 
-import { walker, track, drive, inCar } from "../src/motion.mjs";
+import { walker, track, drive, inCar, sidestep } from "../src/motion.mjs";
 test("Yaya rotaları üretilen kaldırımların içinde kalır", () => {
   assert.ok(city.walks.some((w) => w.road === city.start));
   for (const route of city.walks) {
@@ -676,6 +676,55 @@ test("Güneş yönü kuzeyden saat yönünde ölçülür, ufkun altında ışık
   }).direction;
   assert.ok(Math.abs(x - y) < 1e-8 && Math.abs(z) < 1e-8 && y > 0);
   assert.throws(() => daylight({ ...config.daylight, altitude: -5 }));
+});
+
+test("Yayalar yaklaşan bisiklete yol açar, uzaktakiler ve arkadakiler yerinden kıpırdamaz", () => {
+  const pass = (offset, speed) => {
+    const step = [0, 0],
+      person = { x: offset, z: -14 };
+    let closest = Infinity;
+    for (let z = 0; z > -30; z -= speed / 60) {
+      sidestep(step, person, { x: 0, z, speed, heading: 0 }, 1 / 60);
+      closest = Math.min(
+        closest,
+        Math.hypot(person.x + step[0], person.z + step[1] - z),
+      );
+    }
+    return [closest, step];
+  };
+  for (const speed of [2, 4, 8])
+    for (const offset of [0, 0.3, -0.6]) {
+      const [closest] = pass(offset, speed);
+      assert.ok(closest > 0.85, `${speed} m/s, ${offset} m: ${closest}`);
+    }
+  const [, untouched] = pass(3, 5);
+  assert.deepEqual(untouched, [0, 0]);
+  // Duran bisiklet kimseyi itmez.
+  const still = [0, 0];
+  sidestep(still, { x: 0, z: -1 }, { x: 0, z: 0, speed: 0, heading: 0 }, 1);
+  assert.deepEqual(still, [0, 0]);
+});
+
+import { readFileSync as readPeople } from "node:fs";
+test("Yaya dosyaları katalogla uyuşur, kemik ve köşe numaraları sınırda kalır", () => {
+  const people = JSON.parse(readPeople("public/people/people.json"));
+  assert.ok(people.length >= 8);
+  for (const { file, bones, clips, stride, layout } of people) {
+    const raw = readPeople(`public/people/${file}.bin`);
+    const data = raw.buffer.slice(raw.byteOffset, raw.byteOffset + raw.length);
+    const points = layout.position[1] / 4;
+    for (const key of ["near", "far"]) {
+      const index = new Uint16Array(data, ...layout[key]);
+      assert.equal(index.length % 3, 0);
+      assert.ok(index.every((i) => i < points));
+    }
+    assert.ok(new Uint8Array(data, ...layout.joint).every((b) => b < bones));
+    const frames = Object.values(clips).reduce((n, [, l]) => n + l, 0);
+    assert.equal(layout.table[1], frames * bones * 12);
+    assert.ok(stride > 1 && stride < 1.7);
+    for (const end of [".webp", "_s.webp"])
+      assert.ok(readPeople(`public/people/${file}${end}`).length > 1000);
+  }
 });
 
 import { relief, sunlit } from "../src/relief.mjs";

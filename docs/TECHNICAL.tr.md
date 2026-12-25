@@ -40,9 +40,19 @@ scripts/retail.mjs cepheyi seçer, kaldırımın bina önüne uzanacağı alanla
 - [Vodina Caddesi](http://localhost:5173/?road=95033317&segment=3) ve [Vodina’da ters yönde sürüş](http://localhost:5173/?road=95033317&segment=8&reverse) yaya denemeleri için uygundur.
 - [Mürselpaşa](http://localhost:5173/?road=329582423&segment=6&reverse) üzerinden yaklaşan trafiği izleyin. **R** konum ve hareketleri sıfırlar. **M** ile harita açıldığında simülasyon durur.
 
-`npm run city` sırasında scripts/life.mjs sokak kenarlarında yarım metrede bir yürünebilir alan arar. Ağaçları, binaları, sokak mobilyalarını ve kavşakları kontrol eder. Yayalar kısa kaldırımlarda duraklayıp geri döner. Yaya modelleri görseldir. Trafik için OSM yol sınıfı, erişim, genişlik ve tek yön bilgileri kullanılır. Üretici kesişmeyen koridorlara öncelik verir. Araçlar önlerindeki bisiklete, geçiş yapan kedilere ve aynı rotadaki araçlara yol verir. Rota bitince iki uç da oyuncudan 55 metreden uzaktayken başa dönerler. Oyuncu uçta beklerse trafik seyrekleşebilir.
+`npm run city` sırasında scripts/life.mjs sokak kenarlarında yarım metrede bir yürünebilir alan arar. Ağaçları, binaları, sokak mobilyalarını ve kavşakları kontrol eder. Yayalar kısa kaldırımlarda duraklayıp geri döner. Yayalar yaklaşan bisiklete yol açar. Kenara çekilecek vakitleri kalmazsa bisiklet önlerinde durur. Trafik için OSM yol sınıfı, erişim, genişlik ve tek yön bilgileri kullanılır. Üretici kesişmeyen koridorlara öncelik verir. Araçlar önlerindeki bisiklete, geçiş yapan kedilere ve aynı rotadaki araçlara yol verir. Rota bitince iki uç da oyuncudan 55 metreden uzaktayken başa dönerler. Oyuncu uçta beklerse trafik seyrekleşebilir.
 
 data/config.json içindeki `life.walkDensity` normal sokaklarda rota seçme olasılığını, `life.minDrive` asgari araç güzergâhını ve `life.carSpacing` hedef araç aralığını belirler. Son iki değer metre cinsinden yaklaşık değerlerdir ve en az 30 olmalıdır. Vodina ile yaya yollarında tüm uygun yürüyüş aralıkları kullanılır. Görünüm, hız ve başlangıç konumu seed ile tekrarlanabilir.
+
+### İnsan modelleri
+
+Yayalar Microsoft Rocketbox kitaplığından gelir. `scripts/people.mjs` on avatarı 22 kemiğe, yakın için yaklaşık 4200, uzak için 900 üçgene indirir. Yürüme, bekleme, paket tutma ve el sallama hareketlerini kare kare kemik matrisi olarak yazar. Çıktı `public/people` içinde toplam 3,6 MB'tır ve oyun açıldıktan sonra yüklenir. Hafif sürüm yarı boy dokuları kullanır.
+
+`src/crowd.ts` her avatarı uzaklığa göre iki örneklenmiş ağla çizer. Kemik matrisleri tek bir dokudan okunur. Dokuların saydamlık kanalı kumaşı ten renginden ayırır, böylece aynı avatar farklı giysi renkleriyle görünür. Modelleri yeniden üretmek için Rocketbox dosyalarını indirip şunu çalıştırın:
+
+```sh
+node scripts/people.mjs <rocketbox klasörü>
+```
 
 ## Yokuş ve kedi testi
 
