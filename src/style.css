@@ -981,6 +981,7 @@ body:has(#orderStatus:not([hidden])) #hint {
     bottom: calc(248px + env(safe-area-inset-bottom));
   }
 }
+#mount[hidden],
 .touch #mount b,
 body:not(.touch) #mount.off,
 .large #mount,
