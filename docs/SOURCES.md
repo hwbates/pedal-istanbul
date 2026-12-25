@@ -42,7 +42,7 @@ OSM’den türetilen harita veritabanı ODbL 1.0 kapsamında dağıtılır. Kayn
 
 ## Cars · Araçlar
 
-[Toronto by Houssam Haidar](https://github.com/hhaidar/toronto-simulator) · Toronto Simulator License 1.0 — sedan, two hatchbacks, van and taxi. Sedan, iki hatchback, panelvan ve taksi. [Original source / özgün kaynak](../vendor/toronto), [conversion / dönüştürme](../scripts/cars.mjs), [files / dosyalar](../public/cars).
+[Toronto by Houssam Haidar](https://github.com/hhaidar/toronto-simulator) · Toronto Simulator License 1.0 — sedan, two hatchbacks, van, taxi, bicycle, dog, pigeon and gull. Sedan, iki hatchback, panelvan, taksi, bisiklet, köpek, güvercin ve martı. [Original source / özgün kaynak](../vendor/toronto), [conversion of the cars / araçları dönüştürme](../scripts/cars.mjs), [of the animals and the bicycle / hayvanları ve bisikleti dönüştürme](../scripts/animals.mjs), files / dosyalar: [cars](../public/cars), [animals](../public/animals).
 
 ## Sounds · Sesler
 

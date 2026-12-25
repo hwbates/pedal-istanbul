@@ -431,6 +431,88 @@ test("Kedi yürür, kaldırıma çıkar, arabaya zıplar, duvardan geçmez", asy
   assert.ok(slide.z > -1.01 && slide.x > 2, "duvar boyunca");
 });
 
+test("Köpekler ve güvercinler boş yerde durur", () => {
+  assert.ok(city.dogs.length > 100 && city.pigeons.length > 80);
+  for (const { p, to } of city.dogs)
+    for (const q of to ? [p, to] : [p]) {
+      assert.ok(!city.buildings.some((b) => inside(q, b.p)), q.join());
+      assert.ok(!city.water.some((w) => inside(q, w)), q.join());
+      assert.ok(
+        !city.roads.some((r) =>
+          r.p.some((e, i) => i && near(q, r.p[i - 1], e) < r.width / 2 + 0.5),
+        ),
+        "yolda köpek " + q.join(),
+      );
+      // Yayaların yürüdüğü çizgi açık kalır.
+      assert.ok(
+        !city.walks.some((w) => near(q, ...w.p) < 0.45),
+        "yayanın yolunda " + q.join(),
+      );
+    }
+  for (const { p } of city.pigeons)
+    assert.ok(!city.buildings.some((b) => inside(p, b.p)), p.join());
+});
+test("Sokak köpeği gider gelir, önünde durana çarpmaz", async () => {
+  const { nap } = await import("../src/nap.mjs");
+  const route = { p: [0, 0], to: [0, 12], angle: 0 };
+  const seen = new Set();
+  const run = nap(route, 5);
+  let far = 0;
+  for (let t = 0; t < 900; t += 0.05) {
+    const dog = run(0.05, 99, 99);
+    seen.add(dog.does);
+    far = Math.max(far, dog.z);
+    assert.ok(Math.abs(dog.x) < 0.01 && dog.z > -0.01 && dog.z < 12.01);
+  }
+  assert.ok(far > 11.9, "karşı uca varır");
+  for (const does of ["sleep", "walk", "sniff"])
+    assert.ok(seen.has(does), does);
+  const wait = nap(route, 5);
+  for (let t = 0; t < 900; t += 0.05)
+    assert.ok(wait(0.05, 0, 6).z < 5.1, "yolu kapalıysa bekler");
+});
+test("Güvercin havalanır, çatıları aşar ve yerine döner", async () => {
+  const { takeOff, wing } = await import("../src/flight.mjs");
+  for (const spread of [-2.5, 0, 2.5]) {
+    const spot = { x: 0.4, y: 0, z: -0.3 };
+    const bird = { ...spot, stage: "ground" };
+    takeOff(bird, 0, spread);
+    let top = 0,
+      t = 0;
+    for (; t < 90 && bird.stage !== "ground"; t += 1 / 60) {
+      wing(bird, { x: 0, z: 0, roof: 16 }, spot, 1 / 60, true);
+      top = Math.max(top, bird.y);
+      if (t > 1) assert.ok(bird.stage !== "up" || bird.y > 2);
+    }
+    assert.ok(top > 16 && t < 60, `tepe ${top} süre ${t}`);
+    assert.deepEqual([bird.x, bird.y, bird.z], [0.4, 0, -0.3]);
+  }
+});
+test("Hayvan, bisiklet ve sürücü dosyaları bütündür", () => {
+  const list = JSON.parse(readFileSync("public/animals/animals.json"));
+  const bicycle = JSON.parse(readFileSync("public/animals/bicycle.json"));
+  const people = JSON.parse(readFileSync("public/people/people.json"));
+  const wide = { position: 2, tex: 2, index: 2, table: 2, color: 1 };
+  for (const [kind, { clips, bones, layout }] of Object.entries(list)) {
+    const size = readFileSync(`public/animals/${kind}.bin`).length;
+    for (const [key, [at, n]] of Object.entries(layout))
+      assert.ok(at + n * (wide[key.replace(/\d/, "")] ?? 1) <= size, key);
+    for (const c of Object.values(clips))
+      assert.ok((c.first + c.frames) * bones * 12 <= layout.table[1]);
+  }
+  for (const piece of ["frame", "front", "rear", "crank", "left", "right"])
+    assert.ok(bicycle.pivots[piece] && bicycle.layout[piece + "-index"][1] > 0);
+  for (const { file, clips, bones, layout } of people) {
+    const [first, frames] = clips.ride;
+    assert.equal((first + frames) * bones * 12, layout.table[1], file);
+    const raw = readFileSync(`public/people/${file}.bin`);
+    assert.equal(raw.length, layout.table[0] + layout.table[1] * 2);
+    // Üs bitleri dolu bir yarım sayı sonsuz ya da tanımsızdır.
+    for (let i = layout.table[0]; i < raw.length; i += 2)
+      assert.ok((raw.readUInt16LE(i) & 0x7c00) !== 0x7c00, file);
+  }
+});
+
 test("Ses kayıtları eksiksiz, hafif ve künyeli", async () => {
   const { takes } = await import("../src/takes.mjs");
   let total = 0;

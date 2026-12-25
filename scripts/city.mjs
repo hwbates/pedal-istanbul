@@ -8,6 +8,7 @@ import { applyReferences, wallGap } from "./references.mjs";
 import { businesses } from "./businesses.mjs";
 import { retail, streetPosts } from "./retail.mjs";
 import { populate } from "./life.mjs";
+import { strays } from "./strays.mjs";
 import { elevation } from "./elevation.mjs";
 import { heightAt } from "../src/terrain.mjs";
 import {
@@ -549,6 +550,22 @@ city.walks = city.walks.filter(
       ),
     ),
 );
+{
+  // Neither dogs nor pigeons settle on steps or rails.
+  const flat = ({ p }) =>
+    !onTram(tram, p, 3) &&
+    !onSteps(flights, p, 1) &&
+    !houses.stairs.some((s) => near(p, s.from, s.to) < 3.2);
+  const { dogs, pigeons } = strays(city, blocks);
+  // Around corners the line of another street may cross theirs.
+  const alone = ({ p, to = p }) =>
+    [0, 0.25, 0.5, 0.75, 1].every((f) => {
+      const q = p.map((v, k) => v + (to[k] - v) * f);
+      return flat({ p: q }) && !city.walks.some((w) => near(q, ...w.p) < 0.5);
+    });
+  city.dogs = dogs.filter(alone);
+  city.pigeons = pigeons.filter(flat);
+}
 city.jobs = planJobs(city, config.courier);
 if (refreshOSM) writeFileSync(file, gzipSync(xml));
 writeFileSync(
@@ -567,6 +584,8 @@ console.log({
   candidates: slots.length,
   cats: city.cats.length,
   crossings: city.cats.filter((c) => c.across).length,
+  dogs: city.dogs.length,
+  pigeons: city.pigeons.length,
   buildings: buildings.length,
   roads: roads.length,
   parks: parks.length,

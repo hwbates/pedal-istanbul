@@ -11,6 +11,7 @@ const el = (name: string) => document.getElementById(name)!;
 export function together(
   scene: T.Scene,
   city: City,
+  riders: Parameters<typeof companion>[2],
   position: () => Position,
   meet: (p: Position) => void,
   refresh: () => void,
@@ -60,7 +61,7 @@ export function together(
   }
   function removePeer() {
     peer = undefined;
-    if (avatar) avatar.root.visible = false;
+    avatar?.show(false);
     dress();
     el("meet").hidden = true;
     refresh();
@@ -126,7 +127,7 @@ export function together(
         status("Arkadaşın ayrıldı", true);
       } else if (Array.isArray(data)) {
         if (!peer) {
-          avatar ??= companion(scene, city.terrain);
+          avatar ??= companion(scene, city.terrain, riders);
           status("Birlikte sürüş · 2/2", true);
           el("meet").hidden = false;
           first = true;
@@ -242,7 +243,7 @@ export function together(
     first = false;
     const [u, v] = position();
     const distance = Math.hypot(x - u, z - v);
-    avatar.root.visible = !pet && distance > 1.1 && distance < 160;
+    avatar.show(!pet && distance > 1.1 && distance < 160);
     if (pet) {
       const { root } = pet.model;
       const to = peer[4]!,

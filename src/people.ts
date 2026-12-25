@@ -61,12 +61,15 @@ export function pedestrians(
   // How far each walker has stepped aside for the bicycle.
   const aside = city.walks.map((): [number, number] => [0, 0]);
   const bodies: [number, number][] = [];
+  // Friends on a bicycle, drawn with everybody else.
+  const riders: { place: T.Matrix4; style: number; turn: number }[] = [];
   const heard: { id: number; x: number; z: number; beat: number }[] = [];
   let riderX = 0,
     riderZ = 0;
   return {
     /** Those close enough to hear; two steps to a stride. */
     heard,
+    riders,
     /** Riding into somebody stops the bicycle; riding away never does. */
     hit([x, z]: [number, number]) {
       return bodies.some(([a, b]) => {
@@ -87,6 +90,8 @@ export function pedestrians(
       riderZ = Z;
       heard.length = bodies.length = shadows.count = boxes.count = 0;
       people.begin();
+      for (const r of riders)
+        people.add(r.place, r.style, 0, 0, "ride", r.turn, true, dyes[0]);
       const job = delivery.job;
       const n = job?.recipients.length ?? 0;
       for (let k = 0; k < n + city.walks.length; k++) {
@@ -170,7 +175,7 @@ export function pedestrians(
         m.instanceMatrix.needsUpdate = true;
         if (m.instanceColor) m.instanceColor.needsUpdate = true;
       }
-      return shadows.count > 0;
+      return shadows.count > 0 || riders.length > 0;
     },
   };
 }

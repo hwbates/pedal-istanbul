@@ -1,6 +1,7 @@
 import { sound } from "./sound";
 import { prowl } from "./prowl";
 import { perches } from "./perch";
+import { birds } from "./birds";
 import { coats, type Coat } from "./kitty";
 import { together } from "./together";
 import { orders } from "./orders";
@@ -97,8 +98,19 @@ renderer.shadowMap.autoUpdate = false;
 renderer.shadowMap.type = T.PCFShadowMap;
 const sky = await new HDRLoader().loadAsync("/materials/sky.hdr");
 sky.mapping = T.EquirectangularReflectionMapping;
-const { resetLife, animate, hit, update, noises, bump, lots, roofs } =
-  await world(city, scene, sky, glow);
+const {
+  resetLife,
+  animate,
+  hit,
+  update,
+  noises,
+  bump,
+  lots,
+  roofs,
+  beasts,
+  riders,
+  cars,
+} = await world(city, scene, sky, glow);
 scene.background = sky;
 scene.backgroundIntensity = 1.57;
 scene.backgroundRotation.y = 1.5;
@@ -194,6 +206,8 @@ const audio = sound(city, noises);
 
 // Bicycle or cat: everything else in the street stays the same.
 const place = perches(city, barriers, lots, roofs);
+const flocks = birds(city, beasts, place.ground, cars);
+let airtime = 0;
 let cat: { coat: Coat; life: ReturnType<typeof prowl> } | undefined,
   favourite: Coat = "sarman",
   leap = false;
@@ -478,8 +492,11 @@ function frame(now: number) {
   last = now;
   if (pair.update(dt)) dirty = true;
   const moving =
-    !large && animate(dt, x, z, v, angle, courier.delivery, cat?.life.aboard);
-  if (!dirty && !moving && (large || (idle && !courier.count))) {
+    !large &&
+    animate(dt, x, z, v, angle, courier.delivery, cat?.life.aboard, !!cat);
+  const flying = !large && flocks.tick(dt, (airtime += dt), x, z, v);
+  beasts.end();
+  if (!dirty && !moving && !flying && (large || (idle && !courier.count))) {
     requestAnimationFrame(frame);
     return;
   }
@@ -611,6 +628,7 @@ reset();
 const pair = together(
   scene,
   city,
+  riders,
   () =>
     cat
       ? [x, z, angle, v, cat.life.cat.y, coats.indexOf(cat.coat) + 1]

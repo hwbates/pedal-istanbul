@@ -58,6 +58,12 @@ node scripts/people.mjs <rocketbox klasörü>
 
 Araç modelleri Houssam Haidar'ın Toronto projesinden gelir ve kendi lisansını korur (`vendor/toronto/LICENSE`). Yayınlamadan önce bu lisansın oyunun bütünü için koyduğu şartlara bakın. Özgün kaynak dosyaları değiştirilmeden `vendor/toronto` içinde durur. `node scripts/cars.mjs` bunlardan `public/cars` dosyalarını üretir, plakaları ve taksiyi Türkiye'ye uyarlar. `src/fleet.ts` modelleri yükler, `src/cars.ts` haritadaki araç numarasını model ve renkle eşler.
 
+### Sokak hayvanları ve bisikletli
+
+`node scripts/animals.mjs` Toronto'nun köpek, güvercin, martı ve bisiklet modellerini `public/animals` altına yazar (`cwebp` gerekir). Köpeklere kulak küpesi ile yatma ve uyuma duruşlarını ekler. `node scripts/riders.mjs` Rocketbox insanlarına pedal çevirme hareketini ekler; `scripts/people.mjs` çalıştırılırsa ardından yeniden çalıştırılmalıdır.
+
+`scripts/strays.mjs` köpeklerin ve güvercinlerin yerini harita üretilirken seçer. `src/herd.ts` hayvanları topluca çizer. `src/nap.mjs` köpeğin gününü, `src/flight.mjs` güvercinin kaçıp dönmesini hesaplar. Güvercinler hızlı yaklaşandan daha erken kaçar, yavaş yürüyen kedi daha çok yaklaşır. Sokak kedileri oyuncunun kedisiyle aynı modeli kullanır; gövde `src/sculpt.worker.ts` içinde, oyun açılırken hesaplanır ve uzaktakiler daha az tüy katmanıyla çizilir.
+
 ### Kedi olarak dolaşmak
 
 `?kedi=sarman`, `?kedi=tekir` veya `?kedi=smokin` oyunu kediyle açar. `src/kitty.ts` gövdeyi yumuşak kapsüllerden bir kez hesaplar, kemiklerle oynatır ve tüyleri üst üste ince katmanlarla çizer. Hazır model veya doku kullanılmaz. `src/stalk.mjs` yürüme, zıplama ve kaymayı hesaplar. `src/perch.ts` kedinin basabileceği yükseklikleri verir: yol, kaldırım, basamak, araba, masa ve duvar. Araba yükseklikleri modelin kendisinden okunur. Hareket eden bir arabanın üstündeki kedi arabayla gider. Miyavlama ve mırlama oyunda hesaplanır. Kediyken kurye görevleri kapalıdır.

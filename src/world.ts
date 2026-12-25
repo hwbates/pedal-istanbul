@@ -23,6 +23,8 @@ import { parking } from "./cars";
 import { streetFurniture } from "./furniture";
 import { foliage, foliageMaterial } from "./foliage";
 import { streetCats } from "./cats";
+import { streetDogs } from "./dogs";
+import { herd } from "./herd";
 import earcut from "earcut";
 import * as T from "three";
 import { Batch } from "./batch";
@@ -65,6 +67,9 @@ export type City = {
   roads: Road[];
   start: number;
   cats: { p: P; across?: P; width: number; coat: number; angle: number }[];
+  /** Lying by a wall; some stroll to a second place and back. */
+  dogs: { p: P; to?: P; angle: number; coat: number }[];
+  pigeons: { p: P; n: number; along: number }[];
   stairs: Stairs[];
   steps: Flight[];
   tram: {
@@ -170,6 +175,8 @@ export async function world(
   terraces(scene, city);
   const traffic = await parking(city, scene, sky, material);
   const people = pedestrians(scene, city, material);
+  const beasts = herd(scene);
+  const dogs = streetDogs(city, scene, beasts, material);
   const pets: T.Vector3[] = [];
   let time = 0;
   const leaves = foliageMaterial();
@@ -495,9 +502,15 @@ export async function world(
     }
   return {
     hit: (from: P, p: P, heading: number) =>
-      traffic.hit(from, p, heading) || line.hit(p) || people.hit(p),
+      traffic.hit(from, p, heading) ||
+      line.hit(p) ||
+      people.hit(p) ||
+      dogs.hit(p),
     /** Trams and people stand in the way of a cat, too. */
-    bump: (p: P) => line.hit(p) || people.hit(p),
+    bump: (p: P) => line.hit(p) || people.hit(p) || dogs.hit(p),
+    beasts,
+    riders: people.riders,
+    cars: traffic.active,
     lots: traffic.lots,
     roofs: traffic.roofs,
     noises: {
@@ -511,6 +524,7 @@ export async function world(
       traffic.reset(x, z);
       line.reset(x, z);
       showCats(0, 0, 0, 0, 0, true);
+      dogs.reset();
     },
     animate(
       dt: number,
@@ -520,16 +534,21 @@ export async function world(
       angle: number,
       delivery: import("./orders").Delivery,
       aboard = false,
+      feline = false,
     ) {
       time += dt;
       clock.value = time;
       pets.length = 0;
       const cats = showCats(dt, x, z, v, angle);
+      beasts.begin();
+      const awake = dogs.tick(dt, x, z, feline);
       const cars = traffic.tick(dt, x, z, pets, aboard);
       const walking = people.tick(dt, time, x, z, v, angle, delivery);
       const riding = line.tick(dt, x, z);
       coast.flow(time, x, z);
-      return cats || riding || cars || walking || city.vegetation.wind > 0;
+      return (
+        awake || cats || riding || cars || walking || city.vegetation.wind > 0
+      );
     },
     update(x: number, z: number) {
       traffic.showCars(x, z);
