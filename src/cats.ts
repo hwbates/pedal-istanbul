@@ -17,8 +17,7 @@ export function streetCats(
     const { p, coat, angle } = cat;
     const root = new T.Group();
     // Fur is dear: a cat has its body only while it is near.
-    let model: ReturnType<typeof kitty> | undefined,
-      way = 0;
+    let model: ReturnType<typeof kitty> | undefined;
     function place(x: number, z: number, y: number, heading: number) {
       pose(city.terrain, x, z, heading, y).decompose(
         root.position,
@@ -29,7 +28,6 @@ export function streetCats(
     }
     const reset = () => {
       place(...p, 0.154, angle);
-      way = 0;
       return cat.across
         ? crossing(
             { ...cat, across: cat.across },
@@ -71,12 +69,11 @@ export function streetCats(
           state.x - root.position.x,
           state.z - root.position.z,
         );
-        way += step;
         if (state.walking && dt > 0) speed = step / dt;
         place(state.x, state.z, state.y, state.heading);
         if (state.walking) pets.push(root.position);
       }
-      model.animate(dt, { speed, turn: 0, way, air: false, rise: 0 });
+      model.animate(dt, { speed, turn: 0, air: false, rise: 0 });
       return true;
     };
   });

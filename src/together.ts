@@ -39,8 +39,7 @@ export function together(
   // A friend who goes as a cat.
   let pet: { coat: number; model: ReturnType<typeof kitty> } | undefined,
     shade: ReturnType<typeof patch> | undefined,
-    height = 0,
-    way = 0;
+    height = 0;
   function dress(coat = 0) {
     if (pet?.coat === (coat || undefined)) return;
     pet?.model.dispose();
@@ -251,14 +250,12 @@ export function together(
       height =
         gap > 10 || Math.abs(to - height) > 6 ? to : old + (to - old) * f;
       const rise = dt > 0 ? (height - old) / dt : 0;
-      way += gap > 10 ? 0 : gap * f * Math.sign(speed || 1);
       root.visible = shade!.mesh.visible = distance > 0.3 && distance < 90;
       root.position.set(x, height, z);
       root.rotation.set(0, Math.PI - angle, 0);
       pet.model.animate(dt, {
         speed,
         turn: 0,
-        way,
         air: Math.abs(rise) > 1.6,
         rise,
       });

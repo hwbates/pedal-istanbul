@@ -151,16 +151,22 @@ export function prowl(
       c = -Math.cos(a);
     model.hideHead(eyes);
     if (eyes) {
+      // Its paws belong to it: the eyes go wherever they go.
+      aimY = cat.y;
       const f = Math.sin(cat.angle),
         g = -Math.cos(cat.angle),
-        bob = Math.sin((cat.way / 0.4) * Math.PI * 2) * 0.006;
-      const beat = Math.min(1, Math.abs(cat.speed));
+        { sway } = model;
       cam.position.set(
-        cat.x + f * 0.03,
-        aimY + 0.4 + bob * beat + tilt * 0.12,
-        cat.z + g * 0.03,
+        cat.x + f * 0.06 + g * sway.x,
+        aimY + 0.36 + sway.y + tilt * 0.12,
+        cat.z + g * 0.06 - f * sway.x,
       );
-      cam.rotation.set(tilt * 0.8 - 0.3 + lookY, -a, -cat.turn * 0.02, "YXZ");
+      cam.rotation.set(
+        tilt * 0.8 - 0.3 + lookY,
+        -a,
+        sway.roll - cat.turn * 0.02,
+        "YXZ",
+      );
       return;
     }
     // Rise over a car or come closer rather than look through something.
@@ -214,7 +220,11 @@ export function prowl(
     drag(dx: number, dy: number, down: boolean) {
       held = down;
       lookX += dx * 0.006;
-      lookY = T.MathUtils.clamp(lookY + dy * 0.004, -0.9, eyes ? 0.7 : 0.45);
+      lookY = T.MathUtils.clamp(
+        lookY + dy * 0.004,
+        eyes ? -0.15 : -0.9,
+        eyes ? 0.7 : 0.45,
+      );
     },
     dispose() {
       model.dispose();

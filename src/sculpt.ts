@@ -17,9 +17,9 @@ export const skeleton: [string, string, V][] = [
   ...(["L", "R"] as const).flatMap((s): [string, string, V][] => {
     const k = s === "L" ? 1 : -1;
     return [
-      ["arm" + s, "chest", [k * 0.042, 0.205, 0.118]],
-      ["fore" + s, "arm" + s, [k * 0.045, 0.125, 0.094]],
-      ["paw" + s, "fore" + s, [k * 0.044, 0.036, 0.114]],
+      ["arm" + s, "chest", [k * 0.04, 0.225, 0.11]],
+      ["fore" + s, "arm" + s, [k * 0.045, 0.133, 0.078]],
+      ["paw" + s, "fore" + s, [k * 0.044, 0.036, 0.112]],
       ["thigh" + s, "hips", [k * 0.044, 0.21, -0.135]],
       ["shin" + s, "thigh" + s, [k * 0.052, 0.128, -0.092]],
       ["foot" + s, "shin" + s, [k * 0.049, 0.07, -0.172]],
@@ -32,16 +32,21 @@ const bone = (name: string) => skeleton.findIndex(([n]) => n === name);
 // from, to, radii, how flat across x, bone
 type Limb = [V, V, number, number, number, number];
 const limbs: Limb[] = [
-  [[0, 0.222, -0.15], [0, 0.222, -0.05], 0.068, 0.069, 0.86, bone("hips")],
-  [[0, 0.216, -0.05], [0, 0.224, 0.12], 0.068, 0.072, 0.84, bone("chest")],
-  [[0, 0.245, 0.14], [0, 0.302, 0.21], 0.057, 0.045, 0.95, bone("neck")],
-  [[0, 0.33, 0.222], [0, 0.327, 0.238], 0.054, 0.052, 1.08, bone("head")],
-  [[0, 0.312, 0.262], [0, 0.31, 0.28], 0.031, 0.021, 1.15, bone("head")],
+  // Haunches, a waist, a deep chest.
+  [[0, 0.224, -0.155], [0, 0.224, -0.1], 0.062, 0.064, 0.86, bone("hips")],
+  [[0, 0.224, -0.1], [0, 0.224, -0.03], 0.062, 0.06, 0.86, bone("hips")],
+  [[0, 0.222, -0.03], [0, 0.217, 0.06], 0.061, 0.071, 0.82, bone("chest")],
+  [[0, 0.217, 0.06], [0, 0.224, 0.125], 0.071, 0.064, 0.8, bone("chest")],
+  [[0, 0.243, 0.135], [0, 0.302, 0.205], 0.055, 0.042, 0.95, bone("neck")],
+  // Skull, cheeks, bridge of the nose, muzzle and chin.
+  [[0, 0.333, 0.215], [0, 0.331, 0.236], 0.05, 0.049, 1.1, bone("head")],
+  [[0, 0.338, 0.268], [0, 0.32, 0.29], 0.017, 0.0105, 1.1, bone("head")],
+  [[0, 0.299, 0.262], [0, 0.297, 0.279], 0.02, 0.0125, 1.05, bone("head")],
   ...[1, 2, 3, 4, 5].map((i): Limb => [
     [0, 0.252, -0.19 - (i - 1) * 0.062],
     [0, 0.252, -0.19 - i * 0.062],
-    0.0185 - i * 0.0008,
-    0.0177 - i * 0.0008,
+    0.0185 - i * 0.0011,
+    0.0174 - i * 0.0011,
     1,
     bone("tail" + i),
   ]),
@@ -50,67 +55,113 @@ const limbs: Limb[] = [
     const at = (x: number, y: number, z: number): V => [k * x, y, z];
     const b = (n: string) => bone(n + s);
     return [
-      [at(0.017, 0.306, 0.272), at(0.019, 0.306, 0.274), 0.019, 0.019, 1, 3],
-      [at(0.032, 0.36, 0.222), at(0.043, 0.408, 0.216), 0.026, 0.007, 1, 3],
       [
-        at(0.038, 0.2, 0.115),
-        at(0.045, 0.125, 0.094),
-        0.037,
-        0.023,
+        at(0.0095, 0.3075, 0.277),
+        at(0.011, 0.3065, 0.287),
+        0.0155,
+        0.0135,
         1,
+        3,
+      ],
+      [at(0.033, 0.316, 0.232), at(0.03, 0.314, 0.248), 0.027, 0.024, 1, 3],
+      [at(0.012, 0.352, 0.272), at(0.037, 0.35, 0.257), 0.0085, 0.0075, 1, 3],
+      [at(0.031, 0.36, 0.222), at(0.043, 0.405, 0.217), 0.027, 0.006, 1, 3],
+      [
+        at(0.036, 0.228, 0.1),
+        at(0.045, 0.133, 0.078),
+        0.041,
+        0.024,
+        0.85,
         b("arm"),
       ],
       [
-        at(0.045, 0.125, 0.094),
-        at(0.044, 0.04, 0.113),
-        0.022,
-        0.0145,
+        at(0.045, 0.133, 0.078),
+        at(0.044, 0.042, 0.11),
+        0.0225,
+        0.0135,
         1,
         b("fore"),
       ],
       [
-        at(0.044, 0.022, 0.116),
-        at(0.044, 0.017, 0.137),
-        0.018,
-        0.0175,
-        1,
+        at(0.044, 0.024, 0.114),
+        at(0.044, 0.0165, 0.132),
+        0.0155,
+        0.0165,
+        1.12,
         b("paw"),
       ],
       [
-        at(0.04, 0.2, -0.135),
-        at(0.052, 0.132, -0.094),
-        0.052,
+        at(0.04, 0.202, -0.135),
+        at(0.052, 0.134, -0.094),
+        0.053,
         0.03,
-        1,
+        0.9,
         b("thigh"),
       ],
       [
         at(0.052, 0.128, -0.092),
         at(0.049, 0.072, -0.172),
         0.027,
-        0.0145,
+        0.0135,
         1,
         b("shin"),
       ],
       [
         at(0.049, 0.07, -0.172),
         at(0.048, 0.022, -0.152),
-        0.0145,
-        0.0145,
+        0.0135,
+        0.0135,
         1,
         b("foot"),
       ],
       [
-        at(0.048, 0.017, -0.152),
-        at(0.048, 0.016, -0.122),
-        0.017,
-        0.017,
-        1,
+        at(0.048, 0.0165, -0.15),
+        at(0.048, 0.0155, -0.122),
+        0.0155,
+        0.016,
+        1.12,
         b("toe"),
       ],
     ];
   }),
 ];
+/**
+ * A foreleg as its owner sees it: the wrist in the middle, toes ahead (+z) and
+ * the leg behind. Bone 0 is the leg, bone 1 the paw.
+ */
+const paw: Limb[] = [
+  [[0, 0, -0.25], [0, 0, -0.1], 0.029, 0.0235, 1, 0],
+  [[0, 0, -0.1], [0, 0, -0.008], 0.0235, 0.0165, 1, 0],
+  [[0, -0.005, 0.002], [0, -0.0125, 0.022], 0.0165, 0.0165, 1.12, 1],
+  ...[-1.5, -0.5, 0.5, 1.5].map((i): Limb => [
+    [i * 0.0085, -0.0125, 0.026],
+    [i * 0.0103, -0.0185, 0.0435 - Math.abs(i) * 0.0035],
+    0.0092,
+    0.0083,
+    1,
+    1,
+  ]),
+];
+type Body = {
+  limbs: Limb[];
+  from: V;
+  size: V;
+  soft: (y: number, z: number) => number;
+};
+const whole: Body = {
+  limbs,
+  from: [-0.115, -0.014, -0.54],
+  size: [0.23, 0.45, 0.88],
+  // The face keeps its features.
+  soft: (y, z) => (z > 0.25 && y > 0.27 ? 0.009 : 0.016),
+};
+const foreleg: Body = {
+  limbs: paw,
+  from: [-0.04, -0.045, -0.29],
+  size: [0.08, 0.085, 0.36],
+  soft: (_, z) => (z > 0.03 ? 0.0022 : 0.007),
+};
+
 function reach([a, b, r, q, flat]: Limb, x: number, y: number, z: number) {
   const dx = b[0] - a[0],
     dy = b[1] - a[1],
@@ -124,21 +175,23 @@ function reach([a, b, r, q, flat]: Limb, x: number, y: number, z: number) {
   );
   return Math.hypot(px - dx * t, py - dy * t, pz - dz * t) - (r + (q - r) * t);
 }
-function skin(x: number, y: number, z: number) {
+function skin(body: Body, x: number, y: number, z: number) {
   let d = 1;
-  for (const limb of limbs) {
+  const soft = body.soft(y, z);
+  for (const limb of body.limbs) {
     const e = reach(limb, x, y, z);
-    // Smooth minimum: neighbours melt together over 16 mm.
-    const h = Math.max(0, 0.016 - Math.abs(d - e)) / 0.016;
-    d = Math.min(d, e) - h * h * 0.004;
+    // Smooth minimum: neighbours melt together over a centimetre or so.
+    const h = Math.max(0, soft - Math.abs(d - e)) / soft;
+    d = Math.min(d, e) - (h * h * soft) / 4;
   }
   return d;
 }
 
 /** Surface nets: one vertex in every cell that the skin passes through. */
-export function sculpt(s: number) {
-  const from: V = [-0.115, -0.014, -0.54],
-    [nx, ny, nz] = [0.23, 0.45, 0.88].map((l) => Math.ceil(l / s));
+export function sculpt(s: number, mine = false) {
+  const body = mine ? foreleg : whole;
+  const from = body.from,
+    [nx, ny, nz] = body.size.map((l) => Math.ceil(l / s));
   const at = (i: number, j: number, k: number) => i + nx * (j + ny * k);
   const field = new Float32Array(nx * ny * nz).fill(1);
   const B = 5;
@@ -146,6 +199,7 @@ export function sculpt(s: number) {
     for (let j = 0; j < ny; j += B)
       for (let i = 0; i < nx; i += B) {
         const mid = skin(
+          body,
           from[0] + (i + B / 2) * s,
           from[1] + (j + B / 2) * s,
           from[2] + (k + B / 2) * s,
@@ -157,7 +211,7 @@ export function sculpt(s: number) {
             for (let u = i; u < Math.min(nx, i + B); u++)
               field[at(u, v, w)] = skip
                 ? mid
-                : skin(from[0] + u * s, from[1] + v * s, from[2] + w * s);
+                : skin(body, from[0] + u * s, from[1] + v * s, from[2] + w * s);
       }
   const id = new Int32Array(field.length).fill(-1),
     xyz: number[] = [],
@@ -220,14 +274,14 @@ export function sculpt(s: number) {
   for (let i = 0; i < count; i++) {
     const [x, y, z] = xyz.slice(i * 3, i * 3 + 3);
     const g = [
-      skin(x + e, y, z) - skin(x - e, y, z),
-      skin(x, y + e, z) - skin(x, y - e, z),
-      skin(x, y, z + e) - skin(x, y, z - e),
+      skin(body, x + e, y, z) - skin(body, x - e, y, z),
+      skin(body, x, y + e, z) - skin(body, x, y - e, z),
+      skin(body, x, y, z + e) - skin(body, x, y, z - e),
     ];
     const size = Math.hypot(...g);
     g.forEach((v, q) => (normal[i * 3 + q] = v / size));
     const near = new Map<number, number>();
-    for (const limb of limbs) {
+    for (const limb of body.limbs) {
       const d = reach(limb, x, y, z);
       near.set(limb[5], Math.min(near.get(limb[5]) ?? 1, d));
     }

@@ -7,7 +7,7 @@ const STEP = 0.3; // what a cat walks up without a thought
 const GRAB = 0.5; // what its paws still reach at the end of a leap
 export const LEAP = 5.7; // m/s, enough for a car roof
 const GRAVITY = 11;
-export const pace = { walk: 1.5, run: 7.2, back: -0.7 };
+export const pace = { walk: 1.35, run: 7.2, back: -0.7 };
 
 const damp = (a, b, rate, dt) => b + (a - b) * Math.exp(-rate * dt);
 

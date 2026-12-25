@@ -425,12 +425,58 @@ test("Kedi yürür, kaldırıma çıkar, arabaya zıplar, duvardan geçmez", asy
   assert.ok(Math.abs(free.speed - pace.run) < 0.05);
   assert.equal(walk(free, still, 3, () => 0).speed, 0);
   // Duvara eğik gelince yanından kayar.
-  const slide = walk(newCat(0, 0, 0.6, 0), go, 4, (x, z) =>
+  const slide = walk(newCat(0, 0, 0.6, 0), go, 4.6, (x, z) =>
     z < -1 ? Infinity : 0,
   );
   assert.ok(slide.z > -1.01 && slide.x > 2, "duvar boyunca");
 });
 
+test("Kedinin yere basan patisi kaymaz", async () => {
+  const { newTread, tread, bendTo } = await import("../src/tread.mjs");
+  const dt = 1 / 240;
+  for (const [speed, turn] of [
+    [0.4, 0],
+    [1.35, 0],
+    [1.35, 1.8],
+    [2.6, -1],
+    [7.2, 0],
+    [-0.7, 0],
+    [0, 2.7],
+  ]) {
+    const state = newTread();
+    let old,
+      seen = 0;
+    const down = new Set();
+    for (let i = 0; i < 960; i++) {
+      const { feet } = tread(state, dt, speed, turn);
+      for (const [name, f] of Object.entries(feet)) {
+        assert.ok(f.lift >= 0 && Object.values(f).every((v) => v === v));
+        const was = old?.[name];
+        if (!was) continue;
+        const step = Math.hypot(f.x - was.x, f.z - was.z);
+        // Sıçrama yok: havadaki pati de sürekli ilerler.
+        assert.ok(step < 0.16, `${name} ${speed} ${step}`);
+        if (!f.planted || !was.planted) continue;
+        down.add(name);
+        // Yerin gövdeye göre hareketi: ileri gidiş ve dönüş.
+        const x = f.x + turn * f.z * dt * -1,
+          z = f.z + (speed + turn * f.x) * dt;
+        const slip = Math.hypot(x - was.x, z - was.z) / dt;
+        assert.ok(
+          slip < 0.02 + Math.abs(turn) * 0.45,
+          `${name} hız ${speed} dönüş ${turn}: ${slip.toFixed(3)} m/s kayar`,
+        );
+        seen++;
+      }
+      old = feet;
+    }
+    assert.ok(down.size === 4 && seen > 300, `${speed} ${seen}`);
+  }
+  // Uzanabildiği yere tam uzanır.
+  const [a, b] = bendTo(0.05, -0.15, 0.1, 0.1, -1);
+  assert.ok(Math.abs(0.1 * Math.sin(a) + 0.1 * Math.sin(b) - 0.05) < 1e-9);
+  assert.ok(Math.abs(0.1 * Math.cos(a) + 0.1 * Math.cos(b) - 0.15) < 1e-9);
+});
 test("Köpekler ve güvercinler boş yerde durur", () => {
   assert.ok(city.dogs.length > 100 && city.pigeons.length > 80);
   for (const { p, to } of city.dogs)
