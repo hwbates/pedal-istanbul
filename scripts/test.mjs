@@ -327,7 +327,14 @@ test("Kedi bisikleti bekler, karşı kaldırıma yürür ve döner", () => {
   assert.deepEqual(ends.slice(0, 2), [2, -2]);
 });
 
-import { walker, track, drive, inCar, sidestep } from "../src/motion.mjs";
+import {
+  walker,
+  track,
+  drive,
+  inCar,
+  blocks,
+  sidestep,
+} from "../src/motion.mjs";
 test("Yaya rotaları üretilen kaldırımların içinde kalır", () => {
   assert.ok(city.walks.some((w) => w.road === city.start));
   for (const route of city.walks) {
@@ -390,6 +397,20 @@ test("Araç bisiklet için frenler ve yol açılınca devam eder", () => {
   assert.ok(lead.z > 65);
   lane.reset(0, 65);
   assert.equal(lead.z, 45);
+});
+
+test("Bisiklet arabanın kaputuna girmez, geri çıkabilir", () => {
+  const car = { x: 0, z: 0, angle: 0 };
+  // Karşıdan gelen arabaya doğru sürüş.
+  let z = 8;
+  while (z > 0 && !blocks(car, [0, z], [0, z - 0.1], 0)) z -= 0.1;
+  assert.ok(z > 3.5 && z < 3.8, `durduğu yer: ${z}`);
+  assert.ok(!blocks(car, [0, z], [0, z + 0.1], 0));
+  // Yanından geçen sürücü durdurulmaz.
+  for (let k = 8; k > -8; k -= 0.1)
+    assert.ok(!blocks(car, [1.4, k], [1.4, k - 0.1], 0));
+  // Araba üstüne gelmiş olsa bile geri çıkış açıktır.
+  assert.ok(!blocks(car, [0, 2], [0, 2.1], 0));
 });
 
 test("Vodina ticari cepheleri yola bakar, depo koridorları açık kalır", () => {

@@ -107,6 +107,26 @@ export function inCar(car, x, z) {
     c = Math.cos(car.angle);
   return Math.abs(dx * c - dz * s) < 1.24 && Math.abs(dx * s + dz * c) < 2.65;
 }
+/**
+ * Whether a step of the bicycle runs into a car. The front wheel reaches a
+ * metre ahead of the rider. Whoever is too close may always back out.
+ */
+export function blocks(car, from, to, heading) {
+  const s = Math.sin(car.angle),
+    c = Math.cos(car.angle);
+  const depth = ([x, z], reach) => {
+    const dx = x + Math.sin(heading) * reach - car.x,
+      dz = z - Math.cos(heading) * reach - car.z;
+    return Math.min(
+      1.24 - Math.abs(dx * c - dz * s),
+      2.65 - Math.abs(dx * s + dz * c),
+    );
+  };
+  return [0, 1].some((reach) => {
+    const now = depth(to, reach);
+    return now > 0 && now > depth(from, reach);
+  });
+}
 export function drive(route) {
   const path = track(route.p);
   const cars = route.vehicles.map(({ style, phase }) => ({

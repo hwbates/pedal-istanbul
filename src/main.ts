@@ -437,7 +437,7 @@ function frame(now: number) {
         z - (Math.cos(angle) * v * dt) / n,
       ];
       if (Math.abs(v) < 0.01) break;
-      if (hit(p) || !canRide(p)) {
+      if (hit([x, z], p, angle) || !canRide(p)) {
         v = 0;
         break;
       }

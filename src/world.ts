@@ -494,7 +494,8 @@ export async function world(
       scene.add(mesh);
     }
   return {
-    hit: (p: P) => traffic.hit(p) || line.hit(p) || people.hit(p),
+    hit: (from: P, p: P, heading: number) =>
+      traffic.hit(from, p, heading) || line.hit(p) || people.hit(p),
     resetLife(x: number, z: number) {
       time = 0;
       traffic.reset(x, z);

@@ -1,4 +1,4 @@
-import { drive, inCar } from "./motion.mjs";
+import { blocks, drive } from "./motion.mjs";
 import { pose } from "./ground";
 import * as T from "three";
 import { fleet, kinds, type Kind } from "./fleet";
@@ -127,8 +127,8 @@ export async function parking(
     reset(x: number, z: number) {
       for (const lane of lanes) lane.reset(x, z);
     },
-    hit([x, z]: [number, number]) {
-      return active.some((car) => inCar(car, x, z));
+    hit(from: [number, number], to: [number, number], heading: number) {
+      return active.some((car) => blocks(car, from, to, heading));
     },
     tick(dt: number, x: number, z: number, pets: T.Vector3[]) {
       for (const lane of lanes) lane.tick(dt, x, z, pets);

@@ -56,7 +56,7 @@ node scripts/people.mjs <rocketbox klasörü>
 
 ### Araçlar
 
-Araç modelleri Houssam Haidar'ın Toronto projesinden gelir ve bu dalın lisansını belirler. Özgün kaynak dosyaları değiştirilmeden `vendor/toronto` içinde durur. `node scripts/cars.mjs` bunlardan `public/cars` dosyalarını üretir, plakaları ve taksiyi Türkiye'ye uyarlar. `src/fleet.ts` modelleri yükler, `src/cars.ts` haritadaki araç numarasını model ve renkle eşler.
+Araç modelleri Houssam Haidar'ın Toronto projesinden gelir ve kendi lisansını korur (`vendor/toronto/LICENSE`). Yayınlamadan önce bu lisansın oyunun bütünü için koyduğu şartlara bakın. Özgün kaynak dosyaları değiştirilmeden `vendor/toronto` içinde durur. `node scripts/cars.mjs` bunlardan `public/cars` dosyalarını üretir, plakaları ve taksiyi Türkiye'ye uyarlar. `src/fleet.ts` modelleri yükler, `src/cars.ts` haritadaki araç numarasını model ve renkle eşler.
 
 ## Yokuş ve kedi testi
 

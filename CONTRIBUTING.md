@@ -42,4 +42,4 @@ npm run dev
 5. For data or generator changes, run `npm run city` and reload. Never edit `public/balat.json` by hand. Keep the regenerated map with a deliberate input change. Avoid unrelated cache refreshes. For code or data, run `npm test` and `npm run build`. For docs, check links and examples.
 6. Inspect `git status --short` and stage only the intended files. Commit, push your branch and open a pull request against the default branch. Include the reason, source, test results, and matching before/after views for visual changes. Leave out `dist/`, `node_modules/` and credentials.
 
-For a new district or large data import, open a short proposal first so others can help scope it. By submitting original code or docs you agree to share them under the [MIT License](LICENSE-MIT). Identify the source and terms of any data or assets separately in [SOURCES.md](docs/SOURCES.md).
+For a new district or large data import, open a short proposal first so others can help scope it. By submitting original code or docs you agree to share them under the [MIT License](LICENSE). Identify the source and terms of any data or assets separately in [SOURCES.md](docs/SOURCES.md).
