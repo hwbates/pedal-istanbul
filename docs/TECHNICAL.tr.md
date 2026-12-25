@@ -90,6 +90,12 @@ Kayıtlar CC0'dır. Kesilmiş halleri Toronto projesinden gelir. O projenin `CRE
 
 F tuşu ya da ekrandaki düğme bisikletten indirir; bisiklet dört metreye kadar yakındaki yol kenarına bırakılır (`src/parked.mjs`, `kerb`). Yürüyen kişiyi `src/stroll.ts` yönetir: kedinin hareket kurallarını (`src/stalk.mjs`) kendi hızı ve omuz genişliğiyle kullanır, zıplamaz, sahafa giremez, tramvaya binebilir. Sokaklara bırakılmış bisikletlerin yerini `strays` hesaplar, `src/bikes.ts` çizer; yerler uydurmadır, yolun, duvarların ve ağaçların dışında kalmaları test edilir. Bulunan bisiklete binince gidonun boyası da değişir. Başa dönmek bütün bisikletleri yerine koyar.
 
+### Gece yarısı
+
+G tuşu ya da rol penceresindeki düğme gündüzle gece arasında geçirir; oyuncunun saati 00.00 ile 05.00 arasındaysa oyun geceyle açılır. Adrese `?gece` ya da `?gunduz` eklemek saati belirler. `src/midnight.ts` gökyüzü resmini, güneşi, sisi ve ışıksız malzemeleri değiştirir; `src/bounce.ts` sokak ışığını yeniden hesaplar ve her lambanın ışığını, araya giren evlerin gölgesiyle birlikte ekler. Direği olmayan sokaklara `src/lanterns.mjs` duvar feneri yerleştirir. Fenerlerin yerleri ve yanan pencereler uydurmadır. Bisikletin farı, bekçinin feneri ve en yakın iki arabanın farı aynı gölgelendiricide doğrudan hesaplanır; telefonda yalnız ilk ikisi vardır.
+
+Bekçi (`src/watchman.ts`) başlangıçtan geçen kapalı bir tur atar, 20-32 saniyede bir düdük çalar, zile ve miyavlamaya karşılık verir, yanına varana el sallar. Düdük ve cırcır böcekleri kayıt değildir, `src/sound.ts` içinde üretilir. Gece ortak değildir: aynı odadaki iki kişi farklı saatlerde olabilir.
+
 ### Gizli yerler
 
 Vodina Caddesi'ndeki sahafa yalnız kedi girebilir. `src/nook.mjs` odanın ölçülerini, eşyaların yüksekliklerini ve kapı aralığını tutar; `src/perch.ts` binayı o aralıktan açar, bisiklet için kapalı kalır. `src/bookshop.ts` içini biri yaklaşınca bir kez kurar; lambaların ışığı renklere önceden işlenir. `src/radio.ts` radyodaki udu o anda üretir, kayıt kullanmaz. Dükkân uydurmadır; o binada kayıtlı bir işletme yoktur.

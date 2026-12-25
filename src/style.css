@@ -102,6 +102,18 @@ b {
   border-radius: 6px;
   margin-left: 4px;
 }
+#veil {
+  position: fixed;
+  inset: 0;
+  z-index: 2;
+  background: #05070d;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.45s;
+}
+#veil.on {
+  opacity: 1;
+}
 #secret {
   position: fixed;
   left: 50%;

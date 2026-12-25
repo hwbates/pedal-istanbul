@@ -123,10 +123,23 @@ async function figure(entry: Entry, scene: T.Scene, bones: T.DataTexture) {
     scene.add(mesh);
     return { mesh, look };
   });
+  // The crown of the head and the bone that carries it, for a cap.
+  const p = shared.position,
+    top = [0, -Infinity, 0];
+  let bone = 0;
+  for (let i = 0; i < p.count; i++)
+    if (p.getY(i) > top[1]) {
+      top[0] = p.getX(i);
+      top[1] = p.getY(i);
+      top[2] = p.getZ(i);
+      bone = shared.joint.getX(i);
+    }
   return {
     ...entry,
     levels,
     table: floats("table"),
+    top,
+    bone,
   };
 }
 
@@ -136,6 +149,7 @@ export function crowd(scene: T.Scene) {
     count = 0,
     bones: T.DataTexture | undefined,
     pixels = new Float32Array(0);
+  const shift = new T.Matrix4();
   void (async () => {
     const response = await fetch("/people/people.json", { cache: "no-cache" });
     if (!response.ok) throw Error("people.json");
@@ -174,6 +188,37 @@ export function crowd(scene: T.Scene) {
         share * (f.table[a + k] * (1 - blend) + f.table[b + k] * blend);
   }
   return {
+    /** The crown of the head of whoever was added last. */
+    crown(style: number, place: T.Matrix4, out: T.Matrix4) {
+      const f = figures[style % figures.length];
+      if (!f || !count) return false;
+      const k = ((count - 1) * f.bones + f.bone) * 12,
+        m = pixels;
+      out
+        .set(
+          ...([0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11].map((i) => m[k + i]) as [
+            number,
+            number,
+            number,
+            number,
+            number,
+            number,
+            number,
+            number,
+            number,
+            number,
+            number,
+            number,
+          ]),
+          0,
+          0,
+          0,
+          1,
+        )
+        .premultiply(place)
+        .multiply(shift.makeTranslation(0, f.top[1], f.top[2]));
+      return true;
+    },
     mouth: (style: number) => figures[style % figures.length]?.mouth,
     begin() {
       count = 0;

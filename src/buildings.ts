@@ -1,3 +1,4 @@
+import { dwellings } from "./glazing";
 import type { WallWeather } from "./patina";
 import { shopRoom } from "./shopRoom";
 import { skin, fanlight } from "./recess";
@@ -149,6 +150,7 @@ export async function architecture(
     batches.forEach((g, i) => {
       if (!g.xyz.length) return;
       const mesh = g.mesh(surfaces[i]);
+      if (surfaces[i] === glass) dwellings(mesh.geometry);
       mesh.receiveShadow = true;
       mesh.castShadow = i !== 2 && i !== 10;
       root.add(mesh);

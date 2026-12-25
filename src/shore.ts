@@ -1,4 +1,5 @@
 import * as T from "three";
+import { night } from "./hour";
 import { Batch } from "./batch";
 import { heightAt } from "./terrain.mjs";
 import { track } from "./motion.mjs";
@@ -766,7 +767,7 @@ function opposite(city: City, scene: T.Scene) {
     fog: false,
   });
   material.onBeforeCompile = (shader) => {
-    Object.assign(shader.uniforms, { strength, haze });
+    Object.assign(shader.uniforms, { strength, haze, night });
     // It stands beyond the far plane, so pin it just in front of the sky.
     // Relative depth is kept in the last sliver of the range.
     shader.vertexShader = shader.vertexShader.replace(
@@ -775,10 +776,10 @@ function opposite(city: City, scene: T.Scene) {
       gl_Position.z = gl_Position.w * (0.999995 - 0.00006 / (1.0 + gl_Position.w * 0.01));`,
     );
     shader.fragmentShader =
-      "uniform float strength; uniform vec3 haze;\n" +
+      "uniform float strength,night; uniform vec3 haze;\n" +
       shader.fragmentShader.replace(
         "#include <opaque_fragment>",
-        "outgoingLight = mix(haze, outgoingLight, strength);\n#include <opaque_fragment>",
+        "outgoingLight = mix(mix(haze, vec3(.024,.026,.038), night), outgoingLight, strength);\n#include <opaque_fragment>",
       );
   };
   const mesh = batch.mesh(material);

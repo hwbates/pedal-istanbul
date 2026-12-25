@@ -256,13 +256,17 @@ export function trams(city: City, scene: T.Scene, sky: T.Texture) {
       shell.receiveShadow = true;
       root.add(shell);
       if (cab) {
+        panel.userData.lit = true;
         const led = new T.Mesh(new T.PlaneGeometry(1.35, 0.24), panel);
         led.position.set(0, 2.56, length / 2 - 0.57);
         led.rotation.x = -0.39;
         root.add(led);
         const lights = new T.Mesh(
           new T.PlaneGeometry(1.5, 0.08),
-          new T.MeshBasicMaterial({ color: back ? "#e0332c" : "#fff6d8" }),
+          new T.MeshBasicMaterial({
+            color: back ? "#e0332c" : "#fff6d8",
+            userData: { lit: true },
+          }),
         );
         lights.position.set(0, 0.6, length / 2 + 0.02);
         root.add(lights);

@@ -942,6 +942,77 @@ test("Bisikletten inen yürür, sokakta binilecek bisiklet bulur", async () => {
   assert.ok(Math.hypot(guest.self.x - here[0], guest.self.z - here[1]) > 70);
   assert.equal(room.aboard(guest.self.x, guest.self.z, guest.self.y)?.tram, 1);
 });
+test("Gece yarısı sokaklar lambalı, bekçi turunda", async () => {
+  const { lanterns, patrol, postHead, ARM } =
+    await import("../src/lanterns.mjs");
+  const { watchman } = await import("../src/watchman.ts");
+  const { heightAt } = await import("../src/terrain.mjs");
+  const hung = lanterns(city);
+  assert.deepEqual(hung, lanterns(city));
+  for (const [i, l] of hung.entries()) {
+    // Lambanın ucu sokağın üstündedir, evin içinde değil.
+    const head = [l.x + Math.sin(l.angle) * ARM, l.z + Math.cos(l.angle) * ARM];
+    if (i % 4 === 0)
+      assert.ok(!city.buildings.some((b) => inside(head, b.p)), `fener ${i}`);
+    assert.ok(l.y - heightAt(city.terrain, ...head) > 3);
+  }
+  // Başlangıç caddesinde yirmi metreden uzun karanlık kalmaz.
+  const lit = [...hung, ...city.lights.map((l) => postHead(city.terrain, l))];
+  const vodina = city.roads.find((r) => r.id === city.start);
+  for (const [x, z] of vodina.p)
+    assert.ok(
+      lit.some((l) => Math.hypot(l.x - x, l.z - z) < 20),
+      `${x},${z}`,
+    );
+
+  const round = patrol(city);
+  assert.ok(round.length > 300 && round.length < 900);
+  for (let d = 0; d < round.length; d += 2) {
+    const { x, z } = round.at(d);
+    assert.ok(!city.buildings.some((b) => inside([x, z], b.p)));
+    assert.ok(!city.water.some((w) => inside([x, z], w)));
+  }
+  const near0 = round.at(0),
+    end = round.at(round.length - 0.01);
+  assert.ok(Math.hypot(near0.x - end.x, near0.z - end.z) < 0.1);
+
+  const guard = watchman(city),
+    [x, z] = vodina.p[1],
+    calls = [];
+  const go = (seconds, a = x, b = z, dt = 1 / 30) => {
+    for (let t = 0; t < seconds; t += dt)
+      guard.tick(dt, a, b, (u, w, long) => calls.push(long));
+  };
+  go(60);
+  assert.equal(calls.length, 0, "gündüz evdedir");
+  assert.equal(guard.actor.x, Infinity);
+  guard.duty(true, x, z);
+  const far = Math.hypot(guard.actor.x - x, guard.actor.z - z);
+  assert.ok(far > 30 && far < 60, `${far}`);
+  // Uzaktakine selam vermez, düdüğünü aralıklarla çalar.
+  go(100, 5000, 5000);
+  assert.ok(!guard.greets);
+  assert.ok(calls.length >= 3 && calls.length <= 6 && calls.every(Boolean));
+  // Zile kısa düdükle karşılık verir.
+  calls.length = 0;
+  guard.hears(guard.actor.x + 40, guard.actor.z);
+  go(1.2, 5000, 5000);
+  assert.deepEqual(calls, [false]);
+  // Yanına varana dönüp el sallar, sonra yoluna gider.
+  const p = [
+    guard.actor.x + Math.sin(guard.torch.angle) * 3,
+    guard.actor.z + Math.cos(guard.torch.angle) * 3,
+  ];
+  go(1, ...p);
+  assert.ok(guard.greets && guard.actor.clip === "wave");
+  const stood = guard.actor.x;
+  go(1, ...p);
+  assert.equal(guard.actor.x, stood);
+  go(6, 5000, 5000);
+  assert.ok(!guard.greets && guard.actor.x !== stood);
+  guard.duty(false);
+  assert.equal(guard.actor.x, Infinity);
+});
 test("Balıkçı yalnız sakin bekleyen kediye balık atar", async () => {
   const { angler, newDay, wait, enough, haul, grips, ROD } =
     await import("../src/angler.mjs");

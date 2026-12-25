@@ -385,6 +385,7 @@ function build(kind: Kind, length: number, nose: T.BufferGeometry | undefined) {
 export function saloons(paint: T.Material, sky?: T.Texture) {
   const cache = new Map<string, ReturnType<typeof build>>();
   const inner = new T.MeshBasicMaterial({
+    userData: { lit: true },
     vertexColors: true,
     side: T.DoubleSide,
   });
@@ -399,6 +400,9 @@ export function saloons(paint: T.Material, sky?: T.Texture) {
     });
   const street = tint(T.FrontSide, "#141c24", 0.8),
     window = tint(T.BackSide, "#9fb4bd", 0.07);
+  // At night the lit inside shows.
+  street.userData.night = 0.22;
+  window.userData.lit = true;
   street.envMap = sky ?? null;
   street.combine = T.MixOperation;
   street.reflectivity = 0.16;
@@ -459,8 +463,11 @@ export function ticker() {
   const c = canvas.getContext("2d")!,
     map = new T.CanvasTexture(canvas);
   map.colorSpace = T.SRGBColorSpace;
-  const material = new T.MeshBasicMaterial({ map });
-  const frame = new T.MeshBasicMaterial({ color: "#1a1f23" });
+  const material = new T.MeshBasicMaterial({ map, userData: { lit: true } });
+  const frame = new T.MeshBasicMaterial({
+    color: "#1a1f23",
+    userData: { lit: true },
+  });
   let shown = "";
   return {
     hang(to: T.Object3D, z: number) {

@@ -1,4 +1,5 @@
 import * as T from "three";
+import { night } from "./hour";
 
 // Bright walls roll off gently instead of clipping to white, and a slight
 // S-curve gives the shade its depth. Colours keep their hue.
@@ -156,12 +157,13 @@ export function streetLight(
       resolution: { value: viewport },
       inverseProjection: { value: camera.projectionMatrixInverse },
       toneMappingExposure: { value: 1 },
+      night,
     },
     vertexShader: quadVertex,
     fragmentShader: `varying vec2 tex;
  uniform sampler2D picture,airMap,contactMap;
  uniform vec2 resolution;
- uniform float toneMappingExposure;
+ uniform float toneMappingExposure,night;
  ${place}
  ${tone}
  float crevice(float z){
@@ -181,7 +183,7 @@ export function streetLight(
  if(-p.z<42.)rgb*=1.-crevice(p.z);
  vec2 mist=texture2D(airMap,tex).rg;
  float visibility=1.-smoothstep(.035,.21,abs(mist.g-min(length(p)/23.,1.)));
- rgb+=mist.r*.2*visibility*vec3(1.,.817,.52);
+ rgb+=mist.r*.2*visibility*mix(vec3(1.,.817,.52),vec3(.02,.028,.05),night);
  vec2 v=tex-.5;
  rgb*=1.-.26*dot(v,v);
  gl_FragColor=vec4(streetTone(rgb),1.);

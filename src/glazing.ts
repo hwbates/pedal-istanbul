@@ -1,6 +1,34 @@
 import * as T from "three";
 import type { Bounce } from "./bounce";
+import { night } from "./hour";
 import { lite } from "./quality";
+
+/**
+ * Gives the six corners of every pane the same two numbers: whether a light is
+ * on in that dwelling, and which. Sashes of one window go together.
+ */
+export function dwellings(geo: T.BufferGeometry) {
+  const p = geo.getAttribute("position"),
+    home = new Float32Array(p.count * 2);
+  for (let i = 0; i + 5 < p.count; i += 6) {
+    let x = 0,
+      y = 0,
+      z = 0;
+    for (let k = 0; k < 6; k++) {
+      x += p.getX(i + k) / 6;
+      y += p.getY(i + k) / 6;
+      z += p.getZ(i + k) / 6;
+    }
+    const cell =
+      Math.floor(x / 3.4) * 127.1 +
+      Math.floor(y / 3) * 311.7 +
+      Math.floor(z / 3.4) * 74.7;
+    const a = Math.abs(Math.sin(cell) * 43758.5453) % 1,
+      b = Math.abs(Math.sin(cell + 1.7) * 24634.6345) % 1;
+    for (let k = 0; k < 6; k++) home.set([a, b], (i + k) * 2);
+  }
+  geo.setAttribute("home", new T.BufferAttribute(home, 2));
+}
 
 // Panes mirror the street that is really there: one ray is marched through the
 // height map to the house opposite, which answers with its own paint and light,
@@ -12,12 +40,15 @@ export function glazing({ field, uniforms }: Bounce, sky: T.Texture) {
     side: T.DoubleSide,
     forceSinglePass: true,
     defines: { STEPS: lite ? 9 : 20, REACH: lite ? "26." : "64." },
-    uniforms: { ...uniforms, skyMap: { value: sky } },
+    uniforms: { ...uniforms, skyMap: { value: sky }, night },
     vertexShader: `
  varying vec3 point;
  varying vec3 outward;
  varying vec2 pane;
+ attribute vec2 home;
+ varying vec2 dwelling;
  void main(){
+ dwelling=home;
  point=(modelMatrix*vec4(position,1.)).xyz;
  outward=mat3(modelMatrix)*normal;
  pane=uv;
@@ -28,6 +59,8 @@ export function glazing({ field, uniforms }: Bounce, sky: T.Texture) {
  varying vec3 outward;
  varying vec2 pane;
  uniform sampler2D skyMap;
+ uniform float night;
+ varying vec2 dwelling;
  ${field}
  vec3 heaven(vec3 d){
  // The sky dome is turned by 1.5 radians, see main.ts.
@@ -65,6 +98,14 @@ export function glazing({ field, uniforms }: Bounce, sky: T.Texture) {
  float edge=min(min(pane.x,1.-pane.x),min(pane.y,1.-pane.y));
  float gloss=.07+.75*pow(1.-max(0.,dot(-eye,n)),4.);
  gl_FragColor=vec4(rgb,min(.8,gloss)*smoothstep(0.,.045,edge)*(1.-smoothstep(REACH*.5,REACH,range)));
+ // Past midnight most sleep; some have a lamp on behind the curtain.
+ if(night>.5&&dwelling.x<.2){
+ float fold=.9+.1*sin(pane.x*38.+dwelling.y*20.);
+ float drawn=abs(pane.x-.5)*2.;
+ vec3 lamp=dwelling.y<.72?vec3(1.,.62,.27):dwelling.y<.9?vec3(1.,.83,.6):vec3(.42,.6,1.);
+ float soft=(.45+.55*pane.y*(1.-.45*pane.y))*fold*mix(1.,.62,smoothstep(.25,.6,drawn));
+ gl_FragColor=vec4(lamp*soft*(.34+.3*fract(dwelling.y*7.)),.93*smoothstep(0.,.03,edge)*exp(-range*.006));
+ }
  #include <tonemapping_fragment>
  #include <colorspace_fragment>
  }`,

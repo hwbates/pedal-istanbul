@@ -1076,6 +1076,7 @@ function build() {
       map: page.map,
       vertexColors: true,
       side: T.DoubleSide,
+      userData: { lit: true },
     }),
   );
 }

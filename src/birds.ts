@@ -1,4 +1,5 @@
 import * as T from "three";
+import { night } from "./hour";
 import { takeOff, wing } from "./flight.mjs";
 import type { Act, Herd } from "./herd";
 import { random } from "./math.mjs";
@@ -273,7 +274,9 @@ export function birds(
       let alive = false;
       // A cat that creeps up gets closer than a bicycle.
       const scare = 1.7 + Math.min(3.2, Math.abs(speed) * 0.75);
-      for (const f of flocks) {
+      // Pigeons sleep under the eaves, and only a few gulls stay up.
+      const late = night.value > 0;
+      for (const f of late ? [] : flocks) {
         const far = Math.hypot(f.p[0] - x, f.p[1] - z);
         if (far > SEEN) {
           f.birds = undefined;
@@ -313,7 +316,8 @@ export function birds(
           drawPigeon(b, Math.hypot(b.x - x, b.z - z), dt);
         }
       }
-      for (const g of soaring) {
+      for (const [i, g] of soaring.entries()) {
+        if (late && i % 5) continue;
         if (Math.hypot(g.x - x, g.z - z) > 190) continue;
         alive = true;
         const a = g.phase + time * g.pace;

@@ -1,4 +1,6 @@
 import { sound } from "./sound";
+import { midnight } from "./midnight";
+import { night } from "./hour";
 import { prowl } from "./prowl";
 import { stroll } from "./stroll";
 import { bikes } from "./bikes";
@@ -35,7 +37,8 @@ const renderer = new T.WebGLRenderer({ canvas: el("game"), antialias: true });
 const scene = new T.Scene(),
   cam = new T.PerspectiveCamera(74, 1, 0.055, 260);
 const cockpit = new T.Scene();
-cockpit.add(cam, new T.HemisphereLight(0xecf6ff, 0xffdeba, 1.85));
+const domeLight = new T.HemisphereLight(0xecf6ff, 0xffdeba, 1.85);
+cockpit.add(cam, domeLight);
 const keyLight = new T.DirectionalLight(0xffefd6, 2.54);
 keyLight.position.fromArray(city.daylight.direction);
 cockpit.add(keyLight);
@@ -117,12 +120,60 @@ const {
   shop,
   damlar,
   fisher,
+  guard,
   tram,
 } = await world(city, scene, sky, glow);
 scene.background = sky;
 scene.backgroundIntensity = 1.57;
 scene.backgroundRotation.y = 1.5;
 const params = new URLSearchParams(location.search);
+const evening = midnight(
+  renderer,
+  scene,
+  city,
+  sky,
+  glow,
+  sun,
+  direction,
+  (p, q) => heightAt(terrain, p, q),
+);
+/** From day to midnight and back; the screen is dark meanwhile. */
+function setHour(late: boolean) {
+  evening.set(late);
+  guard?.duty(late, x, z);
+  document.body.classList.toggle("night", late);
+  el("hour").textContent = late ? "Gündüze dön" : "Gece yarısına geç";
+  domeLight.color.set(late ? 0xffd9ad : 0xecf6ff);
+  domeLight.groundColor.set(late ? 0x8a6a4c : 0xffdeba);
+  keyLight.color.set(late ? 0xa9c0ff : 0xffefd6);
+  keyLight.intensity = late ? 0.12 : 2.54;
+  domeLight.intensity = 1.85;
+  settled = false;
+  renderer.shadowMap.needsUpdate = dirty = true;
+  if (!late) el("secret").classList.remove("on");
+  else
+    found(
+      "gece",
+      "Gece yarısı Balat",
+      "Mahalle uyudu. Düdüğü duyarsan bekçi yakındadır.",
+    );
+}
+let turning = false;
+function changeHour() {
+  if (turning) return;
+  turning = true;
+  if (roles.open) roles.close();
+  releaseControls();
+  el("veil").classList.add("on");
+  setTimeout(() => {
+    setHour(!night.value);
+    // The first pictures of the new hour are slow; nobody needs to see them.
+    setTimeout(() => {
+      el("veil").classList.remove("on");
+      turning = false;
+    }, 250);
+  }, 480);
+}
 const defaultRoad = city.roads.find((r) => r.id === city.start)!;
 let road =
   city.roads.find(
@@ -346,6 +397,7 @@ const paused = () => pair.dialog.open || courier.board.open || roles.open;
 const call = () => {
   if (!cat) return audio.bell();
   audio.meow();
+  guard?.hears(x, z);
   // The cats on the roof answer.
   if (damlar && damlar.near(x, cat.life.cat.y, z) < 7)
     for (const wait of [700, 1150, 1900])
@@ -431,6 +483,7 @@ for (const button of roles.querySelectorAll<HTMLElement>("[data-role]"))
   button.onclick = () =>
     become(button.dataset.role as Coat | "bisiklet" | "yaya");
 el("mount").onclick = hop;
+el("hour").onclick = changeHour;
 {
   const view = renderer.domElement;
   let at: { id: number; x: number; y: number } | undefined;
@@ -472,6 +525,7 @@ window.onkeydown = (e) => {
   if (e.code === "KeyK" && !large && !cat) return courier.open();
   if (e.code === "KeyC")
     return become(cat ? (onFoot ? "yaya" : "bisiklet") : favourite);
+  if (e.code === "KeyG") return changeHour();
   if (e.code === "KeyF") return hop();
   if (e.code === "KeyV") return cat?.life.swapView();
   if (e.code === "KeyE") return foot ? undefined : call();
@@ -482,7 +536,10 @@ window.onkeydown = (e) => {
   if (e.code === "Space") {
     e.preventDefault();
     if (cat) leap = true;
-    else if (!foot) audio.bell();
+    else if (!foot) {
+      audio.bell();
+      guard?.hears(x, z);
+    }
   }
 };
 window.onkeyup = (e) => {
@@ -694,7 +751,8 @@ function frame(now: number) {
     requestAnimationFrame(frame);
     return;
   }
-  const elapsed = (now - last) / 1000;
+  // The clock of the first picture may run behind the one that started it.
+  const elapsed = Math.max(0, now - last) / 1000;
   const dt = Math.min(0.1, elapsed);
   last = now;
   if (pair.update(dt)) dirty = true;
@@ -803,6 +861,24 @@ function frame(now: number) {
           "Beklemeyi bilene düşer. Rastgele!",
         );
     }
+    if (guard?.on) {
+      guard.tick(dt, x, z, (p, q, long) => {
+        const far = Math.hypot(p - x, q - z),
+          side =
+            ((p - x) * Math.cos(angle) + (q - z) * Math.sin(angle)) /
+            Math.max(far, 3);
+        audio.whistle(0.5 * Math.max(0, 1 - far / 260) ** 2, side * 0.85, long);
+      });
+      dirty = true;
+      if (guard.greets)
+        found(
+          "bekci",
+          "Gece bekçisini buldun",
+          cat
+            ? "“Sen de mi nöbettesin, pisi?”"
+            : "“Mahalle bana emanet. İyi geceler!”",
+        );
+    }
     if (cat) {
       const trip = tram.news(x, z, cat.life.cat.y);
       if (trip) dirty = true;
@@ -824,6 +900,7 @@ function frame(now: number) {
       cat: !!cat,
       foot: !!foot,
       room: Number(indoors),
+      night: !!night.value,
       radio: shop ? hear(shop.radio(x, z), indoors) : 0,
     });
     if (courier.tick(x, z, elapsed, d)) dirty = true;
@@ -861,6 +938,28 @@ function frame(now: number) {
     cam.rotation.y -= swing * eased;
     dirty = true;
   }
+  if (night.value) {
+    const riding = !cat && !foot;
+    evening.tick(x, z, cars, [
+      riding
+        ? {
+            x: x + Math.sin(angle) * 0.7,
+            y: elevation + 0.95,
+            z: z - Math.cos(angle) * 0.7,
+            angle: Math.PI - angle,
+          }
+        : undefined,
+      guard?.on ? guard.torch : undefined,
+    ]);
+    // Hands and handlebars pass from one lamp to the next.
+    if (riding)
+      domeLight.intensity = T.MathUtils.damp(
+        domeLight.intensity,
+        0.16 + 0.75 * Math.min(1.4, glow.level(x, z)),
+        5,
+        dt,
+      );
+  }
   if (racks.tick(x, z)) renderer.shadowMap.needsUpdate = dirty = true;
   if (
     sun.target.position.distanceTo(cam.position) > 8 ||
@@ -892,7 +991,9 @@ function frame(now: number) {
   const wanted = shop?.inside(x, z)
     ? 1.6
     : aloft() || tram.room.aboard(x, z, cat?.life.cat.y ?? foot?.self.y ?? -99)
-      ? 1.08
+      ? night.value
+        ? 1.7
+        : 1.08
       : glow.exposure(x, z, angle);
   renderer.toneMappingExposure = settled
     ? T.MathUtils.damp(renderer.toneMappingExposure, wanted, 1.4, dt)
@@ -949,6 +1050,12 @@ pair.dialog.addEventListener("close", releaseControls);
 {
   const wish = params.get("kedi");
   if (wish !== null) become(coats.find((c) => c === wish) ?? favourite);
+  // Whoever comes past midnight finds the quarter asleep.
+  if (
+    params.has("gece") ||
+    (new Date().getHours() < 5 && !params.has("gunduz"))
+  )
+    setHour(true);
 }
 frame(performance.now());
 el("load").remove();

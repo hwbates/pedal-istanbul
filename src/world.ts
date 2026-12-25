@@ -31,6 +31,7 @@ import { streetDogs } from "./dogs";
 import { herd } from "./herd";
 import earcut from "earcut";
 import * as T from "three";
+import { watchman } from "./watchman";
 import { Batch } from "./batch";
 import { architecture } from "./buildings";
 import type { Bounce } from "./bounce";
@@ -181,6 +182,8 @@ export async function world(
   const people = pedestrians(scene, city, material);
   const fisher = quayside(scene, city);
   if (fisher) people.actors.push(fisher.actor);
+  const guard = watchman(city);
+  if (guard) people.actors.push(guard.actor);
   const beasts = herd(scene);
   const dogs = streetDogs(city, scene, material);
   const pets: T.Vector3[] = [];
@@ -523,6 +526,7 @@ export async function world(
     shop,
     damlar,
     fisher,
+    guard,
     riders: people.riders,
     actors: people.actors,
     cars: traffic.active,
@@ -558,6 +562,8 @@ export async function world(
       clock.value = time;
       pets.length = 0;
       const cats = showCats(dt, x, z, v, angle);
+      // Cars brake for the watchman as they do for a cat.
+      if (guard?.on) pets.push(new T.Vector3(guard.actor.x, 0, guard.actor.z));
       beasts.begin();
       const high = paws !== undefined && !!damlar?.aloft(x, z, paws);
       const awake = dogs.tick(dt, x, z, paws !== undefined && !high);

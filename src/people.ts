@@ -1,4 +1,6 @@
 import * as T from "three";
+import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
+import { night } from "./hour";
 import { crowd, type Clip } from "./crowd";
 import { sidestep, walker } from "./motion.mjs";
 import { pose } from "./ground";
@@ -78,6 +80,21 @@ export function pedestrians(
   );
   boxes.frustumCulled = false;
   scene.add(boxes);
+  const cap = mergeGeometries([
+    new T.CylinderGeometry(0.118, 0.1, 0.055, 18).translate(0, 0, 0),
+    new T.CylinderGeometry(0.1, 0.1, 0.045, 18).translate(0, -0.045, 0),
+    new T.CylinderGeometry(0.1, 0.105, 0.008, 18, 1, false, -1.1, 2.2)
+      .rotateX(0.22)
+      .translate(0, -0.062, 0.05),
+  ]);
+  const caps = new T.InstancedMesh(
+    cap,
+    new T.MeshLambertMaterial({ color: "#1a2233" }),
+    4,
+  );
+  caps.count = 0;
+  caps.frustumCulled = false;
+  scene.add(caps);
   const root = new T.Matrix4(),
     local = new T.Matrix4(),
     scale = new T.Vector3(),
@@ -169,6 +186,9 @@ export function pedestrians(
     /** Metres walked, and how much of a stride it is, 0..1. */
     meters?: number;
     walking?: number;
+    dye?: number[];
+    /** The peaked cap of a watchman. */
+    cap?: boolean;
   }[] = [];
   const heard: { id: number; x: number; z: number; beat: number }[] = [];
   let riderX = 0,
@@ -196,7 +216,12 @@ export function pedestrians(
     ) {
       riderX = X;
       riderZ = Z;
-      heard.length = bodies.length = shadows.count = boxes.count = 0;
+      heard.length =
+        bodies.length =
+        shadows.count =
+        boxes.count =
+        caps.count =
+          0;
       people.begin();
       for (const r of riders)
         people.add(r.place, r.style, 0, 0, "ride", r.turn, true, dyes[0]);
@@ -212,11 +237,17 @@ export function pedestrians(
             a.clip,
             a.turn,
             dist < NEAR,
-            dyes[0],
+            a.dye ?? dyes[0],
           );
+        if (dist < REACH && a.cap && people.crown(a.style, a.place, local))
+          caps.setMatrixAt(caps.count++, local);
       }
+      caps.instanceMatrix.needsUpdate = true;
       cups.count = 0;
+      const late = night.value > 0;
       for (const g of seats) {
+        // Only the bookseller is still up.
+        if (late && g.style !== 9) continue;
         const dist = Math.hypot(g.x - X, g.z - Z);
         if (dist < REACH) sitter(g, time, dist);
       }
@@ -227,6 +258,7 @@ export function pedestrians(
         const receiver = job?.recipients[k];
         const current = receiver && k === delivery.index;
         const served = receiver && k < delivery.index;
+        if (late && !receiver && (k - n) % 9) continue;
         const route = city.walks[k - n];
         let motion: ReturnType<typeof walker>;
         if (receiver) {

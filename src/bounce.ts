@@ -44,6 +44,7 @@ export function bounce(
   direction: T.Vector3,
   lite: boolean,
 ) {
+  const BEAMS = lite ? 2 : 4;
   const map = relief(city);
   const { w, h, x0, z0 } = map;
   const half = T.DataUtils.toHalfFloat;
@@ -179,21 +180,108 @@ export function bounce(
  lean=vec4(way/${rays}.,1.);
  }`,
   });
+  // At night every lamp adds its own light to the cells around it, unless a
+  // house stands in between: one square for each lamp and layer.
+  const drop = new T.ShaderMaterial({
+    depthTest: false,
+    depthWrite: false,
+    transparent: true,
+    blending: T.CustomBlending,
+    blendSrc: T.OneFactor,
+    blendDst: T.OneFactor,
+    glslVersion: T.GLSL3,
+    uniforms,
+    vertexShader: `in vec4 lamp;
+ uniform vec4 area;
+ out vec2 spot;flat out vec4 source;flat out float level;
+ void main(){
+ level=float(gl_InstanceID%${LAYERS});source=lamp;
+ vec2 at=clamp((lamp.xz+position.xy*2.*REACH-area.xy)/area.zw,0.,1.);
+ spot=area.xy+at*area.zw;
+ gl_Position=vec4((vec2(mod(level,3.),floor(level/3.))+at)/vec2(3.,2.)*2.-1.,0.,1.);
+ }`,
+    defines: { REACH: "26." },
+    fragmentShader: `in vec2 spot;flat in vec4 source;flat in float level;
+ layout(location=0) out vec4 light;
+ layout(location=1) out vec4 lean;
+ ${field}
+ void main(){
+ light=lean=vec4(0.);
+ vec2 here=solid(spot);
+ float up=(level+.5)/${LAYERS}.;
+ vec3 p=vec3(spot.x,here.g+${CEILING}.*up*up,spot.y);
+ if(here.r>p.y)return;
+ vec3 way=source.xyz-p;
+ float far=length(way);
+ if(far>REACH)return;
+ for(int i=1;i<14;i++){
+   vec3 q=p+way*float(i)/15.;
+   if(q.y<solid(q.xz).r)return;
+ }
+ way/=max(far,.01);
+ // The shade above the bulb keeps most of the light for the street.
+ float aim=.16+.84*smoothstep(-.25,.6,way.y);
+ float edge=1.-far/REACH;
+ float got=source.w*aim*edge*edge/(3.6+.085*far*far);
+ light=vec4(vec3(1.,.66,.34)*got,0.);
+ lean=vec4(way*got*.7,0.);
+ }`,
+  });
   const previous = renderer.getRenderTarget();
-  for (const [material, target] of [
-    [sweep, shade],
-    [gather, baked],
-  ] as const) {
-    quad.material = material;
-    renderer.setRenderTarget(target);
-    renderer.render(scene, camera);
-    material.dispose();
-  }
-  renderer.setRenderTarget(previous);
-  quad.geometry.dispose();
-  // The second layer lies at eye level. Eyes get used to what they find there.
+  const day = {
+    sun: uniforms.sunColor.value.clone() as T.Color,
+    sky: sky.clone(),
+  };
   const level = new Uint16Array(cw * ch * 4);
-  renderer.readRenderTargetPixels(baked, cw, 0, cw, ch, level);
+  let lamps: { x: number; y: number; z: number; power: number }[] | undefined;
+  function bake() {
+    const before = renderer.getRenderTarget(),
+      clears = renderer.autoClear;
+    renderer.autoClear = true;
+    for (const [material, target] of [
+      [sweep, shade],
+      [gather, baked],
+    ] as const) {
+      quad.material = material;
+      renderer.setRenderTarget(target);
+      renderer.render(scene, camera);
+    }
+    if (lamps?.length) {
+      const geo = new T.InstancedBufferGeometry();
+      geo.setAttribute("position", quad.geometry.attributes.position);
+      geo.setIndex(quad.geometry.index);
+      geo.instanceCount = lamps.length * LAYERS;
+      geo.setAttribute(
+        "lamp",
+        new T.InstancedBufferAttribute(
+          new Float32Array(
+            lamps.flatMap((l) =>
+              Array.from({ length: LAYERS }, () => [
+                l.x,
+                l.y,
+                l.z,
+                l.power,
+              ]).flat(),
+            ),
+          ),
+          4,
+        ),
+      );
+      const mesh = new T.Mesh(geo, drop);
+      mesh.frustumCulled = false;
+      const only = new T.Scene();
+      only.add(mesh);
+      renderer.autoClear = false;
+      renderer.render(only, camera);
+      geo.dispose();
+    }
+    // The second layer lies at eye level. Eyes get used to what they find there.
+    renderer.readRenderTargetPixels(baked, cw, 0, cw, ch, level);
+    renderer.autoClear = clears;
+    renderer.setRenderTarget(before);
+  }
+  bake();
+  renderer.setRenderTarget(previous);
   const glowAt = (x: number, z: number) => {
     const i = Math.floor((x - x0) / cell),
       j = Math.floor((z - z0) / cell);
@@ -204,11 +292,15 @@ export function bounce(
     return a ? 0.2126 * r + 0.7152 * g + 0.0722 * b : 0;
   };
   const beam = direction.toArray() as [number, number, number];
-  const strength = sun.intensity * direction.y * 0.8;
+  const beams = {
+    at: Array.from({ length: BEAMS }, () => new T.Vector4()),
+    ray: Array.from({ length: BEAMS }, () => new T.Vector3(0, 0, 1)),
+  };
   /** How far the eyes open for the stretch of street that lies ahead. */
   function exposure(x: number, z: number, angle: number) {
     let sum = 0,
       n = 0;
+    const strength = sun.intensity * direction.y * 0.8;
     for (const ahead of [1, 5, 10, 16, 24])
       for (const side of [-2, 0, 2]) {
         const u = x + ahead * Math.sin(angle) + side * Math.cos(angle),
@@ -218,6 +310,9 @@ export function bounce(
         sum += light + (sunlit(map, u, v, beam) ? strength : 0);
         n++;
       }
+    // At night they stay wide open, and a lamp may well look bright.
+    if (lamps)
+      return T.MathUtils.clamp((0.75 / (n ? sum / n : 0.2)) ** 0.4, 1.35, 2.1);
     if (!n) return 1.25;
     return T.MathUtils.clamp((4.2 / (sum / n)) ** 0.55, 1.15, 2.6);
   }
@@ -237,6 +332,8 @@ export function bounce(
     },
     glowCell: { value: new T.Vector2(1 / cw, 1 / ch) },
     glowSky: uniforms.skyColor,
+    beamAt: { value: beams.at },
+    beamRay: { value: beams.ray },
   };
   const read = `
  uniform sampler2D glowLight${lite ? "" : ",glowLean"};
@@ -244,6 +341,21 @@ export function bounce(
  uniform vec4 glowArea,glowGrid;
  uniform vec2 glowCell;
  uniform vec3 glowSky;
+ uniform vec4 beamAt[${BEAMS}];
+ uniform vec3 beamRay[${BEAMS}];
+ // Light that somebody carries, or that a car throws ahead.
+ vec3 carried(vec3 p,vec3 n){
+   vec3 sum=vec3(0.);
+   for(int i=0;i<${BEAMS};i++){
+     if(beamAt[i].w<=0.)continue;
+     vec3 way=beamAt[i].xyz-p;
+     float far=length(way);
+     way/=max(far,.01);
+     float cone=smoothstep(.86,.985,dot(-way,beamRay[i]));
+     sum+=vec3(1.,.93,.8)*beamAt[i].w*cone*(.25+.75*max(0.,dot(n,way)))/(1.6+.16*far*far);
+   }
+   return sum;
+ }
  vec3 streetGlow(vec3 p,vec3 n){
    // Stand clear of the wall, or half of the cells would lie inside it.
    vec3 q=p+n*vec3(1.1,.35,1.1);
@@ -279,7 +391,7 @@ ${
    vec3 where=cameraPosition-vViewPosition*mat3(viewMatrix);
    vec3 facing=normalize(geometryNormal*mat3(viewMatrix));
    vec3 glow=streetGlow(where,facing);
-   irradiance+=glow;
+   irradiance+=glow+carried(where,facing);
    glowOpen=clamp(dot(glow,vec3(.333))/dot(glowSky,vec3(.333)),.08,1.);
  }`,
     )
@@ -315,5 +427,14 @@ ${
       }
     });
   }
-  return { apply, field, uniforms, exposure };
+  /** Bakes the street anew: with these lamps for the night, without for the day. */
+  function hour(list?: typeof lamps) {
+    lamps = list;
+    uniforms.sunColor.value.copy(
+      list ? sun.color.clone().multiplyScalar(sun.intensity) : day.sun,
+    );
+    sky.copy(list ? new T.Color(0x7f95d8).multiplyScalar(0.08) : day.sky);
+    bake();
+  }
+  return { apply, field, uniforms, exposure, hour, beams, level: glowAt };
 }

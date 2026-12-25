@@ -29,6 +29,8 @@ type Rider = {
   cat?: boolean;
   /** On foot: shoes instead of tyres. */
   foot?: boolean;
+  /** Past midnight, when the street has gone to bed. */
+  night?: boolean;
   /** In the bookshop: 0 is the street, 1 the room; and how near its radio is. */
   room?: number;
   radio?: number;
@@ -221,6 +223,25 @@ export function sound(city: City, noises: Noises) {
       );
     }),
   );
+  // Two crickets, not quite in step.
+  const crickets = voice(
+    draw((data, rate) => {
+      for (const [note, beat, shift] of [
+        [4350, 3, 0],
+        [4720, 2.5, 0.21],
+      ])
+        for (let i = 0; i < data.length; i++) {
+          const t = i / rate,
+            k = (((t + shift) * beat) % 1) / 0.42;
+          if (k < 1)
+            data[i] +=
+              0.4 *
+              Math.sin(t * note * 6.2832) *
+              Math.sin(k * Math.PI) *
+              Math.max(0, Math.sin(k * Math.PI * 8)) ** 2;
+        }
+    }),
+  );
   let still = 0;
   /** A voice made of a buzz and two resonances that open and close: "mi-ya-uv". */
   function meow() {
@@ -327,7 +348,9 @@ export function sound(city: City, noises: Noises) {
     street.frequency.setTargetAtTime(20000 * 0.03 ** room, now, 0.2);
     muffle.gain.setTargetAtTime(1 - 0.6 * room, now, 0.2);
     if (rider.radio || play) (play ??= radio(ctx, out))(rider.radio ?? 0);
-    bed(0.16);
+    const late = !!rider.night;
+    bed(late ? 0.045 : 0.16);
+    crickets(late ? 0.012 + trees * 0.05 : 0);
     still = rider.cat && speed < 0.05 ? still + dt : 0;
     purr(still > 3 ? 0.35 : 0);
     waves(shore * 0.34);
@@ -418,14 +441,14 @@ export function sound(city: City, noises: Noises) {
       beats.set(id, beat);
     }
     if (beats.size > 60) beats.clear();
-    crowd(clamp(company + cafe) * 0.16, cafeSide * cafe);
+    crowd(late ? 0 : clamp(company + cafe) * 0.16, cafeSide * cafe);
 
     if ((cutleryIn -= dt) < 0) {
       cutleryIn = 0.7 + Math.random() * 3;
-      once("cutlery", cafe * 0.2, cafeSide);
+      if (!late) once("cutlery", cafe * 0.2, cafeSide);
     }
     if ((gullIn -= dt) < 0) {
-      gullIn = 3 + Math.random() * 10;
+      gullIn = (3 + Math.random() * 10) * (late ? 4 : 1);
       once(
         "gull",
         (0.03 + shore * 0.2) * (0.5 + Math.random() * 0.5),
@@ -434,7 +457,7 @@ export function sound(city: City, noises: Noises) {
     }
     if ((birdIn -= dt) < 0) {
       birdIn = 1.5 + Math.random() * 6;
-      once("sparrow", trees * 0.09, Math.random() * 1.6 - 0.8);
+      if (!late) once("sparrow", trees * 0.09, Math.random() * 1.6 - 0.8);
     }
     if ((ferryIn -= dt) < 0) {
       const { x: u, z: w } = noises.ferry;
@@ -485,6 +508,68 @@ export function sound(city: City, noises: Noises) {
       tone.stop(from + 0.45);
     });
   }
+  /** The watchman: a pea dances in his whistle, and the houses answer. */
+  function whistle(volume: number, side: number, long: boolean) {
+    if (!ctx || muted || quiet || volume < 0.002) return;
+    const out = ctx.createGain(),
+      pan = ctx.createStereoPanner(),
+      echo = ctx.createDelay(1),
+      back = ctx.createGain(),
+      dull = ctx.createBiquadFilter();
+    out.gain.value = volume;
+    pan.pan.value = side;
+    echo.delayTime.value = 0.23;
+    back.gain.value = 0.32;
+    dull.type = "lowpass";
+    dull.frequency.value = 2600;
+    out.connect(pan).connect(street);
+    out.connect(echo).connect(dull).connect(back).connect(echo);
+    back.connect(pan);
+    let from = ctx.currentTime + 0.02;
+    for (const length of long ? [0.85, 0.4] : [0.3, 0.3]) {
+      const gain = ctx.createGain(),
+        flutter = ctx.createGain(),
+        pea = ctx.createOscillator(),
+        deep = ctx.createGain(),
+        bend = ctx.createGain(),
+        breath = ctx.createBufferSource(),
+        air = ctx.createBiquadFilter(),
+        thin = ctx.createGain();
+      gain.gain.setValueAtTime(0, from);
+      gain.gain.linearRampToValueAtTime(0.5, from + 0.03);
+      gain.gain.setValueAtTime(0.5, from + length - 0.06);
+      gain.gain.linearRampToValueAtTime(0, from + length);
+      flutter.gain.value = 0.6;
+      pea.frequency.value = 34;
+      deep.gain.value = 0.4;
+      bend.gain.value = 95;
+      pea.connect(deep).connect(flutter.gain);
+      pea.connect(bend);
+      const tones = [2780, 2960].map((note) => {
+        const tone = ctx!.createOscillator();
+        tone.frequency.setValueAtTime(note * 0.93, from);
+        tone.frequency.linearRampToValueAtTime(note, from + 0.05);
+        bend.connect(tone.frequency);
+        tone.connect(flutter);
+        return tone;
+      });
+      breath.buffer = hiss();
+      breath.loop = true;
+      air.type = "bandpass";
+      air.frequency.value = 3000;
+      air.Q.value = 2;
+      thin.gain.value = 0.35;
+      breath.connect(air).connect(thin).connect(flutter);
+      flutter.connect(gain).connect(out);
+      for (const node of [pea, breath, ...tones]) {
+        node.start(from);
+        node.stop(from + length + 0.02);
+      }
+      from += length + 0.16;
+    }
+    // The echo would hold on to its loop for ever.
+    setTimeout(() => (pan.disconnect(), back.disconnect()), 5000);
+  }
   /** Water and fish: short bursts of noise through one resonance. */
   function tackle(
     kind: "plop" | "splash" | "slap" | "munch" | "doors",
@@ -519,6 +604,7 @@ export function sound(city: City, noises: Noises) {
     toggle,
     meow,
     tackle,
+    whistle,
     bell() {
       wake();
       ring();

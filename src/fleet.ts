@@ -1,4 +1,5 @@
 import * as T from "three";
+import { night } from "./hour";
 
 // Cars from Toronto by Houssam Haidar, https://github.com/hhaidar/toronto-simulator
 // (Toronto Simulator License 1.0), prepared by scripts/cars.mjs.
@@ -50,6 +51,7 @@ function material(sky: T.Texture, map: T.Texture) {
   mat.onBeforeCompile = (shader) => {
     shader.uniforms.plates = { value: map };
     shader.uniforms.heaven = { value: sky };
+    shader.uniforms.night = night;
     shader.vertexShader =
       `attribute vec4 tone,sort,dress;
  attribute vec2 hub,motion;
@@ -71,6 +73,7 @@ function material(sky: T.Texture, map: T.Texture) {
         );
     shader.fragmentShader =
       `uniform sampler2D plates,heaven;
+ uniform float night;
  varying vec4 vTone,vSort,vDress;
  varying float vStop;
  ` +
@@ -96,7 +99,7 @@ function material(sky: T.Texture, map: T.Texture) {
  vec3 ray=inverseTransformDirection(reflect(-eye,normal),viewMatrix);
  vec2 at=vec2(atan(ray.z,ray.x)*.15915494+.5,asin(clamp(ray.y,-1.,1.))*.31830989+.5);
  vec3 above=min(textureLod(heaven,at,1.).rgb,vec3(5.));
- vec3 street=mix(vec3(.16,.145,.13),vec3(.5,.43,.36),smoothstep(-.5,.1,ray.y));
+ vec3 street=mix(vec3(.16,.145,.13),vec3(.5,.43,.36),smoothstep(-.5,.1,ray.y))*(1.-.93*night);
  vec3 seen=mix(street,above,smoothstep(.12,.42,ray.y))*mix(.25,1.,glowOpen);
  float mirror=shine*(.05+.5*pow(1.-facing,5.));
  outgoingLight=mix(outgoingLight,seen,mirror)+vec3(1.5,.05,.03)*vStop*step(.5,vSort.y);
