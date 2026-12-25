@@ -77,7 +77,7 @@ export function sound(city: City, noises: Noises) {
   }
   function level() {
     if (!ctx) return;
-    out.gain.setTargetAtTime(muted || quiet ? 0 : 0.7, ctx.currentTime, 0.12);
+    out.gain.setTargetAtTime(muted || quiet ? 0 : 0.42, ctx.currentTime, 0.12);
   }
 
   /** An endless sound whose loudness, side and pitch follow the scene. */
