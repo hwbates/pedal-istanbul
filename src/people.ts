@@ -1,5 +1,5 @@
 import * as T from "three";
-import { crowd } from "./crowd";
+import { crowd, type Clip } from "./crowd";
 import { sidestep, walker } from "./motion.mjs";
 import { pose } from "./ground";
 import { lite } from "./quality";
@@ -156,6 +156,15 @@ export function pedestrians(
   const bodies: [number, number][] = [];
   // Friends on a bicycle, drawn with everybody else.
   const riders: { place: T.Matrix4; style: number; turn: number }[] = [];
+  // Those who have a part of their own to play.
+  const actors: {
+    place: T.Matrix4;
+    style: number;
+    clip: Clip;
+    turn: number;
+    x: number;
+    z: number;
+  }[] = [];
   const heard: { id: number; x: number; z: number; beat: number }[] = [];
   let riderX = 0,
     riderZ = 0;
@@ -163,6 +172,7 @@ export function pedestrians(
     /** Those close enough to hear; two steps to a stride. */
     heard,
     riders,
+    actors,
     /** Riding into somebody stops the bicycle; riding away never does. */
     hit([x, z]: [number, number]) {
       return bodies.some(([a, b]) => {
@@ -185,6 +195,21 @@ export function pedestrians(
       people.begin();
       for (const r of riders)
         people.add(r.place, r.style, 0, 0, "ride", r.turn, true, dyes[0]);
+      for (const a of actors) {
+        const dist = Math.hypot(a.x - X, a.z - Z);
+        if (dist < 6) bodies.push([a.x, a.z]);
+        if (dist < REACH)
+          people.add(
+            a.place,
+            a.style,
+            0,
+            0,
+            a.clip,
+            a.turn,
+            dist < NEAR,
+            dyes[0],
+          );
+      }
       cups.count = 0;
       for (const g of seats) {
         const dist = Math.hypot(g.x - X, g.z - Z);

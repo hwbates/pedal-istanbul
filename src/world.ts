@@ -1,4 +1,5 @@
 import { bookshop } from "./bookshop";
+import { quayside } from "./quayside";
 import { rooftops } from "./rooftops";
 import { wires } from "./wires";
 import { seamGrass } from "./understory";
@@ -178,6 +179,8 @@ export async function world(
   terraces(scene, city);
   const traffic = await parking(city, scene, sky, material);
   const people = pedestrians(scene, city, material);
+  const fisher = quayside(scene, city);
+  if (fisher) people.actors.push(fisher.actor);
   const beasts = herd(scene);
   const dogs = streetDogs(city, scene, material);
   const pets: T.Vector3[] = [];
@@ -517,6 +520,7 @@ export async function world(
     beasts,
     shop,
     damlar,
+    fisher,
     riders: people.riders,
     cars: traffic.active,
     lots: traffic.lots,

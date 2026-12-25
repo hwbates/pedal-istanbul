@@ -205,6 +205,9 @@ export function sound(city: City, noises: Noises) {
     }),
   );
 
+  const hiss = draw((data) => {
+    for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
+  });
   // Purring: soft beats, 25 a second, while a cat sits still.
   const purr = voice(
     rubber(0.965, (at) => {
@@ -447,10 +450,36 @@ export function sound(city: City, noises: Noises) {
     else if (ctx) wake();
   });
 
+  /** Water and fish: short bursts of noise through one resonance. */
+  function tackle(kind: "plop" | "splash" | "slap" | "munch") {
+    if (!ctx || muted || quiet) return;
+    const [from, to, length, loud, sharp] = {
+      plop: [900, 260, 0.13, 0.5, 5],
+      splash: [2600, 700, 0.5, 0.3, 0.8],
+      slap: [1500, 380, 0.09, 0.55, 1.6],
+      munch: [2300, 1200, 0.07, 0.22, 2.4],
+    }[kind];
+    const now = ctx.currentTime,
+      node = ctx.createBufferSource(),
+      tone = ctx.createBiquadFilter(),
+      gain = ctx.createGain();
+    node.buffer = hiss();
+    tone.type = "bandpass";
+    tone.Q.value = sharp;
+    tone.frequency.setValueAtTime(from * (0.9 + Math.random() * 0.2), now);
+    tone.frequency.exponentialRampToValueAtTime(to, now + length);
+    gain.gain.setValueAtTime(0, now);
+    gain.gain.linearRampToValueAtTime(loud, now + 0.006);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + length);
+    node.connect(tone).connect(gain).connect(street);
+    node.start(now, Math.random(), length + 0.05);
+  }
+
   return {
     tick,
     toggle,
     meow,
+    tackle,
     bell() {
       wake();
       ring();

@@ -112,6 +112,7 @@ const {
   cars,
   shop,
   damlar,
+  fisher,
 } = await world(city, scene, sky, glow);
 scene.background = sky;
 scene.backgroundIntensity = 1.57;
@@ -594,6 +595,18 @@ function frame(now: number) {
     const indoors = !!shop?.inside(x, z);
     if (indoors)
       found("sahaf", "Sahafı buldun", "Kapısını yalnız kediler bilir.");
+    if (fisher) {
+      const self = cat?.life.cat;
+      if (fisher.tick(dt, x, z, self, place.ground, audio.tackle)) dirty = true;
+      const eats = fisher.day.stage === "eat";
+      if (self) self.eats = eats;
+      if (eats)
+        found(
+          "balikci",
+          "Balıkçının istavritini kaptın",
+          "Beklemeyi bilene düşer. Rastgele!",
+        );
+    }
     if (cat && damlar && damlar.near(x, cat.life.cat.y, z) < 1.6)
       found("damlar", "Dam meclisini buldun", "Bir minderi hep boş tutarlar.");
     audio.tick(dt, {

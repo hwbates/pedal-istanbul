@@ -157,7 +157,9 @@ export function prowl(
         turned = Math.atan2(Math.sin(off), Math.cos(off));
       want = Math.sign(turned || 1) * Math.max(0, 1.75 - Math.abs(turned));
     }
-    aside = eyes ? 0 : T.MathUtils.damp(aside, want, 5, dt);
+    // A meal is worth seeing from the side.
+    if (cat.eats) want = -1.35;
+    aside = eyes ? 0 : T.MathUtils.damp(aside, want, cat.eats ? 2.2 : 5, dt);
     const a = follow + lookX + aside,
       s = Math.sin(a),
       c = -Math.cos(a);

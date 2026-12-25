@@ -92,6 +92,8 @@ Vodina Caddesi'ndeki sahafa yalnız kedi girebilir. `src/nook.mjs` odanın ölç
 
 Damlara da yalnız kedi çıkar. `src/eaves.mjs` Vodina Caddesi'ndeki kedi merdivenini, üzerinde yürünen on altı damı, Yıldırım Caddesi'nin üstündeki tahtayı ve toplantı yerini hesaplar; `src/rooftops.ts` bunları biri yaklaşınca çizer. Öteki binaların damları kapalıdır. Zemin yüksekliği artık soranın yüksekliğine de bakar: rafın ve köprünün altından geçilir, üstünde durulur. Kedi zıplarken baktığı basamağı hedef alır (`leap`), yürürken 1,7 metreden derin bir boşluğa adım atmaz; koşarken atlayabilir. Evler, yükseklikler ve sokaklar gerçek veridendir; merdiven, köprü ve damlardaki eşyalar uydurmadır.
 
+Fener iskelesinin yanındaki rıhtımda bir balıkçı oturur. `src/angler.mjs` yerini, oltasının açısını, balığın yolunu ve bekleyişin kurallarını tutar: yanında altı saniye kıpırdamadan duran kediye istavrit atar, sonrakiler için on dört saniye bekletir. `src/quayside.ts` onu ve eşyalarını çizer. Oltayla oturma ve atma hareketlerini `scripts/postures.mjs` yalnız `male_adult_05` modeline öğretir. Balıkçı uydurmadır, rıhtım gerçek kıyı çizgisidir.
+
 Bulunan yerler `localStorage` içinde `sirlar` altında durur, keşif notu yalnız ilk girişte çıkar.
 
 ## Yokuş ve kedi testi

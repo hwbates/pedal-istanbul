@@ -4,7 +4,17 @@ import { lite } from "./quality";
 // People from the Microsoft Rocketbox library, prepared by scripts/people.mjs.
 // Bone matrices are blended here and handed to the graphics card in one small
 // texture, so a whole street of people costs one draw per figure and level.
-export type Clip = "walk" | "idle" | "hold" | "wave" | "ride" | "tea" | "chat";
+export type Clip =
+  | "walk"
+  | "idle"
+  | "hold"
+  | "wave"
+  | "ride"
+  | "tea"
+  | "chat"
+  // Only the angler knows these two.
+  | "fish"
+  | "land";
 type Part =
   "position" | "normal" | "tex" | "joint" | "weight" | "far" | "near" | "table";
 type Entry = {

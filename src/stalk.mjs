@@ -21,6 +21,7 @@ export const newCat = (x, z, angle, y) => ({
   speed: 0,
   rise: 0,
   air: false,
+  eats: false,
   /** Where a leap is meant to end. */
   goal: undefined,
   /** Metres walked since the start. */

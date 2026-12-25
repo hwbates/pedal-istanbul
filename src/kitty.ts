@@ -138,6 +138,8 @@ export type Gait = {
   turn: number;
   air: boolean;
   rise: number;
+  /** Its nose is in something to eat. */
+  eats?: boolean;
 };
 
 export function kitty(scene: T.Object3D, coat: Coat) {
@@ -216,6 +218,7 @@ export function kitty(scene: T.Object3D, coat: Coat) {
     sit = 0,
     run = 0,
     fly = 0,
+    meal = 0,
     go = 0,
     lean = 0,
     clock = 0,
@@ -326,7 +329,7 @@ export function kitty(scene: T.Object3D, coat: Coat) {
       sit = 1;
       clock = Math.random() * 60;
     },
-    animate(dt: number, { speed, turn, air, rise }: Gait) {
+    animate(dt: number, { speed, turn, air, rise, eats = false }: Gait) {
       layers.forEach(
         (m, i) => (m.visible = pelt.ready && !inside && !(every && i % every)),
       );
@@ -334,6 +337,9 @@ export function kitty(scene: T.Object3D, coat: Coat) {
       clock += dt;
       const fast = Math.abs(speed);
       still = fast > 0.05 || air || Math.abs(turn) > 0.3 ? 0 : still + dt;
+      // It stands up to eat, and lowers its head.
+      if (eats) still = 0;
+      meal = ease(meal, eats ? 1 : 0, 5, dt);
       sit = ease(sit, still > 2.5 ? 1 : 0, still ? 3.5 : 9, dt);
       fly = ease(fly, air ? 1 : 0, 14, dt);
       lean = ease(lean, turn, 6, dt);
@@ -401,6 +407,14 @@ export function kitty(scene: T.Object3D, coat: Coat) {
         Math.sin(tau * (beat - 0.05)) * 0.03 * stroll +
           Math.sin(clock * 0.31) * 0.06 * calm,
       );
+      if (meal > 0.001) {
+        const chew = Math.sin(clock * 15) * 0.05 * meal;
+        bones.chest.rotation.x += 0.5 * meal;
+        bones.neck.rotation.x += 1.0 * meal;
+        bones.head.rotation.x += 0.15 * meal + chew;
+        bones.head.rotation.y *= 1 - 0.8 * meal;
+        bones.head.rotation.z += Math.sin(clock * 3.1) * 0.16 * meal;
+      }
       sway.x = hips.position.x;
       sway.y = bob;
       sway.roll = Math.sin(tau * (beat - 0.05)) * 0.008 * stroll;

@@ -695,6 +695,86 @@ test("Kedi Vodina'dan damlara çıkar, köprüden geçip Haliç'i gören dama va
     assert.equal(ground(u, w), Infinity);
   }
 });
+test("Balıkçı yalnız sakin bekleyen kediye balık atar", async () => {
+  const { angler, newDay, wait, enough, haul, grips, ROD } =
+    await import("../src/angler.mjs");
+  const { perches } = await import("../src/perch.ts");
+  const { newCat, stalk } = await import("../src/stalk.mjs");
+  const { near, inside } = await import("../src/math.mjs");
+  const place = angler(city);
+  const { ground } = perches(city, [], [], []);
+  // Rıhtımın üstünde oturur, oltası suya uzanır, ağaca yaslanmaz.
+  const wet = (p) => city.water.some((w) => inside(p, w));
+  assert.ok(!wet([place.x, place.z]));
+  assert.ok(wet(place.at(place.float[0], place.float[2])));
+  for (const { p } of city.trees)
+    assert.ok(Math.hypot(p[0] - place.x, p[1] - place.z) > 1.5);
+  for (const r of city.roads)
+    r.p
+      .slice(1)
+      .forEach((q, i) =>
+        assert.ok(near([place.x, place.z], r.p[i], q) > r.width / 2),
+      );
+  // Atış, oltayı tuttuğu duruşta başlar ve biter.
+  for (const u of [0, 1]) {
+    assert.equal(haul(u).free, 0);
+    assert.deepEqual(grips(haul(u).angle), grips(ROD.low));
+  }
+  const dt = 1 / 60;
+  const [x, z] = place.at(-1.15, -3.4);
+  const cat = newCat(x, z, Math.PI - place.yaw, ground(x, z));
+  const day = newDay();
+  const pass = (seconds, input = {}, who = cat) => {
+    for (let t = 0; t < seconds; t += dt) {
+      stalk(cat, { steer: 0, ...input }, dt, ground);
+      wait(day, dt, place, who, ground);
+    }
+  };
+  pass(2, { go: true });
+  assert.ok(Math.hypot(cat.x - place.x, cat.z - place.z) < 2, "yanına varır");
+  pass(1);
+  // Bisikletli ne kadar beklerse beklesin balık almaz.
+  const other = newDay();
+  for (let t = 0; t < 60; t += dt) wait(other, dt, place, undefined, ground);
+  assert.equal(other.stage, "wait");
+  // Dolaşan kedi de almaz.
+  for (let i = 0; i < 8; i++) {
+    pass(1, { go: true });
+    pass(1.5, { back: true });
+  }
+  assert.equal(day.given, 0);
+  assert.equal(day.spot, undefined);
+  let time = 0;
+  while (!day.spot && time < 30) {
+    pass(0.5);
+    time += 0.5;
+  }
+  assert.ok(day.spot, "balık atılır");
+  assert.ok(time > enough(0) && time < enough(0) + 10);
+  assert.ok(Math.hypot(day.spot.x - cat.x, day.spot.z - cat.z) < 0.4);
+  assert.ok(Math.abs(day.spot.y - cat.y) < 0.3);
+  pass(8);
+  assert.equal(day.given, 1);
+  assert.ok(enough(1) > enough(0));
+  // Kaçan kedinin balığı yerde kalır, kedi dönünce yenir.
+  while (day.stage !== "haul") pass(0.2);
+  pass(3, { back: true });
+  while (day.stage !== "lie") pass(0.2);
+  pass(3);
+  assert.equal(day.given, 1);
+  for (let i = 0; i < 400 && day.stage !== "eat"; i++) {
+    const { spot } = day,
+      far = Math.hypot(spot.x - cat.x, spot.z - cat.z);
+    cat.angle = Math.atan2(spot.x - cat.x, cat.z - spot.z);
+    pass(dt, { go: far > 0.3 });
+  }
+  pass(5);
+  assert.equal(day.given, 2);
+  // Kovanın ve adamın içinden geçilmez; rıhtım taşı alçak bir basamaktır.
+  assert.equal(ground(place.x, place.z), Infinity);
+  const [u, w] = place.at(-1.5, 0.2);
+  assert.ok(Math.abs(ground(u, w) - place.y) < 0.05);
+});
 test("Çay içenler sandalyede oturur, bardak dudağa gider ve döner", async () => {
   const { guests, sip, RIM, SEAT } = await import("../src/tea.mjs");
   const all = guests(city);
@@ -798,7 +878,12 @@ test("Hayvan, bisiklet ve sürücü dosyaları bütündür", () => {
   for (const piece of ["frame", "front", "rear", "crank", "left", "right"])
     assert.ok(bicycle.pivots[piece] && bicycle.layout[piece + "-index"][1] > 0);
   for (const { file, clips, bones, layout } of people) {
-    const end = ["ride", "tea", "chat"].map((c) => clips[c][0] + clips[c][1]);
+    for (const c of ["walk", "idle", "hold", "wave", "ride", "tea", "chat"])
+      assert.ok(clips[c]?.[1] > 0, `${file} ${c}`);
+    // Olta tutmayı yalnız balıkçı bilir.
+    for (const c of ["fish", "land"])
+      assert.equal(c in clips, file === "male_adult_05", `${file} ${c}`);
+    const end = Object.values(clips).map(([from, length]) => from + length);
     assert.equal(Math.max(...end) * bones * 12, layout.table[1], file);
     const raw = readFileSync(`public/people/${file}.bin`);
     assert.equal(raw.length, layout.table[0] + layout.table[1] * 2);

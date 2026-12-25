@@ -5,6 +5,7 @@
 // grips. The joints are found from the finished files: a joint is the point
 // that two neighbouring bones always carry to the same place.
 import { readFileSync, writeFileSync } from "node:fs";
+import { ROD, grips, haul } from "../src/angler.mjs";
 import { RIM, SEAT, sip } from "../src/tea.mjs";
 import { DataUtils, Matrix4, Quaternion, Vector3 } from "three";
 
@@ -145,10 +146,72 @@ function talking(u) {
           ),
   );
 }
+/** Both hands on a rod that points up over the water. */
+function holding(angle) {
+  const g = grips(angle);
+  const grip = (p, k) => {
+    const ahead = V(-0.62 * k, 0.12, 0.78).normalize();
+    return hand(
+      V(...p)
+        .addScaledVector(ahead, -0.085)
+        .add(V(0.012 * k, -0.02, 0)),
+      ahead,
+      0.15,
+      0.2,
+    );
+  };
+  return (k) => grip(k > 0 ? g.left : g.right, k);
+}
+const perched = (lean, look, hands) => ({
+  ...seated(lean, look, hands),
+  foot: (k) => ({ ball: V(0.17 * k, 0.034, k > 0 ? 0.42 : 0.36), pitch: 0 }),
+});
+function fishing(u) {
+  const a = u * Math.PI * 2;
+  return perched(
+    [
+      -0.02,
+      0.12,
+      0.2 + 0.012 * Math.sin(a * 2),
+      0.26 + 0.015 * Math.sin(a * 2),
+      0.18,
+      0.04 + 0.05 * Math.sin(a),
+    ],
+    // Now and then a glance at whoever sits beside the bucket.
+    -0.24 * Math.max(0, Math.sin(a - 0.6)) ** 2 * Math.sin(u * Math.PI) ** 0.5,
+    holding(ROD.low),
+  );
+}
+function landing(u) {
+  const { angle, free, hand: to, look } = haul(u);
+  const both = holding(angle);
+  const loose = hand(
+    V(...to).add(V(-0.02, -0.02, -0.1)),
+    V(0.15, 0.25, 1).normalize(),
+    0,
+    0.1,
+  );
+  const back = (angle - ROD.low) / (ROD.high - ROD.low);
+  return perched(
+    [
+      -0.02 - 0.06 * back,
+      0.12 - 0.1 * back,
+      0.2 - 0.08 * back,
+      0.26 - 0.08 * back,
+      0.18,
+      0.04 - 0.1 * back,
+    ],
+    look,
+    (k) => (k > 0 ? both(k) : between(both(k), loose, free)),
+  );
+}
+/** Name, frames, shape, and who learns it if not everybody. */
 const postures = [
   ["ride", 24, riding],
   ["tea", 56, drinking],
   ["chat", 40, talking],
+  ["fish", 40, fishing, "male_adult_05"],
+  ["land", 64, landing, "male_adult_05"],
 ];
 
 const file = "public/people/people.json";
@@ -365,7 +428,8 @@ for (const entry of list) {
       .toArray();
   entry.mouth = mouth.map((v) => +v.toFixed(4));
   let next = old / size;
-  for (const [name, count, shape] of postures) {
+  for (const [name, count, shape, only] of postures) {
+    if (only && only !== entry.file) continue;
     entry.clips[name] = [next, count];
     next += count;
     for (let f = 0; f < count; f++)

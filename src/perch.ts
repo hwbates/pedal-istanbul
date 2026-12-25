@@ -2,6 +2,7 @@ import { inside, near } from "./math.mjs";
 import { heightAt } from "./terrain.mjs";
 import { NOOK, nook } from "./nook.mjs";
 import { ROOFS, eaves } from "./eaves.mjs";
+import { KERB, angler } from "./angler.mjs";
 import type { City, P } from "./world";
 
 /** A car one can stand on; `lid` gives its height along its length. */
@@ -63,6 +64,14 @@ export function perches(
           (high && ROOFS.includes(id) ? high.roof(id, x, z) : Infinity)
         : -Infinity,
     );
+  // The stones along the water stand a little higher.
+  city.shore.near.slice(1).forEach((q, i) => {
+    const p = city.shore.near[i];
+    const open = city.tram.tracks.some((t) => t.some((o) => near(o, p, q) < 4));
+    if (!open) line(p, q, KERB.width, KERB.height);
+  });
+  const man = angler(city);
+  if (man) add(box([[man.x, man.z]], 1), man.solid);
   // Shelves on a wall and a plank over the street: one may be below them.
   for (const span of high?.spans ?? [])
     add(box(span as P[], 0.7), (x, z, _base, y) => high!.hung(x, z, y));
