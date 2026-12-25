@@ -816,3 +816,9 @@ body:has(#orderStatus:not([hidden])) #hint {
 #sound.off .cross {
   display: inline;
 }
+/* On a phone held sideways the hint sits below the row of buttons. */
+@media (min-width: 661px) and (max-width: 960px) {
+  .touch #hint {
+    top: calc(68px + env(safe-area-inset-top));
+  }
+}
