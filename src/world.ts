@@ -496,6 +496,12 @@ export async function world(
   return {
     hit: (from: P, p: P, heading: number) =>
       traffic.hit(from, p, heading) || line.hit(p) || people.hit(p),
+    noises: {
+      cars: traffic.active,
+      trams: line.vehicles,
+      people: people.heard,
+      ferry: coast.ferry,
+    },
     resetLife(x: number, z: number) {
       time = 0;
       traffic.reset(x, z);

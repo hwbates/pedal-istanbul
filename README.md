@@ -22,7 +22,7 @@ Use `npm run dev` for two tabs. For two devices on the same network, run `npm ru
 | [Kiremit uphill](https://pedal-istanbul-4529b9.up.flect.run/?road=95039314&segment=0) · [downhill](https://pedal-istanbul-4529b9.up.flect.run/?road=95039314&segment=1&reverse) | Try the same stretch in both directions and feel the grade |
 | [Mürselpaşa Caddesi](https://pedal-istanbul-4529b9.up.flect.run/?road=329582423&segment=3) | Follow the waterfront towards Fener |
 
-**Keyboard** — W/↑ pedals, A/D or ←/→ steer, S/↓ brakes then reverses. Space rings the bell. M toggles the map and pauses the ride. R restarts at your chosen location. H hides or restores the interface.
+**Keyboard** — W/↑ pedals, A/D or ←/→ steer, S/↓ brakes then reverses. Space rings the bell. M toggles the map and pauses the ride. N turns the sound off and on. R restarts at your chosen location. H hides or restores the interface.
 
 **Touch** — Slide the left pad to steer. Use the right controls to pedal, brake or ring the bell. Tap the map to expand or close it. Try [light mode](https://pedal-istanbul-4529b9.up.flect.run/?lite) on slower devices. Touch-first devices start there by default. [Full detail](https://pedal-istanbul-4529b9.up.flect.run/?full) is available too.
 
@@ -60,4 +60,4 @@ Know a doorway, fountain or turn that feels wrong? [Open an issue](https://githu
 
 ## Credits and licensing
 
-Original code and documentation use the [MIT License](LICENSE). The car models come from [Toronto by Houssam Haidar](https://github.com/hhaidar/toronto-simulator), were changed on 25 December 2026 and are not MIT: they stay under the [Toronto Simulator License 1.0](vendor/toronto/LICENSE), which also sets terms for any published work that contains them. Map data © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright) under [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/). Elevation, municipal statistics, textures and dependencies retain their respective terms. See [sources and attribution](docs/SOURCES.md) and [game credits](public/CREDITS.txt).
+Original code and documentation use the [MIT License](LICENSE). The car models and the cuts of the sound recordings come from [Toronto by Houssam Haidar](https://github.com/hhaidar/toronto-simulator), were changed on 25 December 2026 and are not MIT: they stay under the [Toronto Simulator License 1.0](vendor/toronto/LICENSE), which also sets terms for any published work that contains them. Map data © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright) under [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/). Elevation, municipal statistics, textures and dependencies retain their respective terms. See [sources and attribution](docs/SOURCES.md) and [game credits](public/CREDITS.txt).

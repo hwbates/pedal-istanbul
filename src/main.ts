@@ -1,3 +1,4 @@
+import { sound } from "./sound";
 import { together } from "./together";
 import { orders } from "./orders";
 import { shoreEdges } from "./shore";
@@ -93,7 +94,12 @@ renderer.shadowMap.autoUpdate = false;
 renderer.shadowMap.type = T.PCFShadowMap;
 const sky = await new HDRLoader().loadAsync("/materials/sky.hdr");
 sky.mapping = T.EquirectangularReflectionMapping;
-const { resetLife, animate, hit, update } = await world(city, scene, sky, glow);
+const { resetLife, animate, hit, update, noises } = await world(
+  city,
+  scene,
+  sky,
+  glow,
+);
 scene.background = sky;
 scene.backgroundIntensity = 1.57;
 scene.backgroundRotation.y = 1.5;
@@ -182,22 +188,8 @@ function startRide() {
   el("hint").style.opacity = "1";
   if (large) toggle();
 }
-let audio: AudioContext;
-function bell() {
-  audio ??= new AudioContext();
-  if (audio.state === "suspended") void audio.resume();
-  for (const f of [1240, 1860, 2480]) {
-    const o = audio.createOscillator(),
-      g = audio.createGain();
-    o.frequency.value = f;
-    g.gain.value = 0.08;
-    g.gain.exponentialRampToValueAtTime(0.0001, audio.currentTime + 0.85);
-    o.connect(g).connect(audio.destination);
-    o.start();
-    o.stop(audio.currentTime + 0.9);
-  }
-}
-const touch = touchControls(() => (dirty = true), bell);
+const audio = sound(city, noises);
+const touch = touchControls(() => (dirty = true), audio.bell);
 const map = el("map") as HTMLCanvasElement;
 function toggle() {
   dirty = true;
@@ -223,9 +215,10 @@ window.onkeydown = (e) => {
   keys.add(e.code);
   if (e.code === "KeyM" || (e.code === "Escape" && large)) toggle();
   if (e.code === "KeyR") reset();
+  if (e.code === "KeyN") audio.toggle();
   if (e.code === "Space") {
     e.preventDefault();
-    bell();
+    audio.bell();
   }
 };
 window.onkeyup = (e) => {
@@ -396,6 +389,7 @@ let settled = false;
 function frame(now: number) {
   const held = keys.size > 0 || touch.active;
   const idle = !held && Math.abs(v) < 0.01 && Math.abs(turn) < 0.0001;
+  audio.hush(large || pair.dialog.open || courier.board.open);
   if (pair.dialog.open || courier.board.open || document.hidden) last = now;
   if (
     pair.dialog.open ||
@@ -444,6 +438,7 @@ function frame(now: number) {
       [x, z] = p;
       d += (Math.hypot(1, slope) * Math.abs(v) * dt) / n;
     }
+    audio.tick(dt, { x, z, angle, speed: v, pedal: !!pedal });
     if (courier.tick(x, z, elapsed, d)) dirty = true;
     if (d > 4) el("hint").style.opacity = "0";
     // One anonymous count per visit, once the player has pedalled off.

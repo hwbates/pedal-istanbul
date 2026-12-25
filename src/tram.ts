@@ -8,7 +8,7 @@ import type { City, P } from "./world";
 // Five-section low-floor tram in the navy T5 livery, drawn from photographs.
 type V = [number, number, number];
 type Section = { x: number; z: number; front: P; rear: P };
-type Vehicle = { on: boolean; sections: Section[] };
+type Vehicle = { on: boolean; speed: number; sections: Section[] };
 const navy = "#1c2f6e",
   glass = "#18212b",
   white = "#e9ebec",
@@ -242,6 +242,7 @@ export function trams(city: City, scene: T.Scene, sky: T.Texture) {
   return {
     reset: lines.reset,
     hit: lines.hit,
+    vehicles: lines.vehicles as Vehicle[],
     tick(dt: number, px: number, pz: number) {
       lines.tick(dt, px, pz);
       let near = false;

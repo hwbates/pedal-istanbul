@@ -61,9 +61,12 @@ export function pedestrians(
   // How far each walker has stepped aside for the bicycle.
   const aside = city.walks.map((): [number, number] => [0, 0]);
   const bodies: [number, number][] = [];
+  const heard: { id: number; x: number; z: number; beat: number }[] = [];
   let riderX = 0,
     riderZ = 0;
   return {
+    /** Those close enough to hear; two steps to a stride. */
+    heard,
     /** Riding into somebody stops the bicycle; riding away never does. */
     hit([x, z]: [number, number]) {
       return bodies.some(([a, b]) => {
@@ -82,7 +85,7 @@ export function pedestrians(
     ) {
       riderX = X;
       riderZ = Z;
-      bodies.length = shadows.count = boxes.count = 0;
+      heard.length = bodies.length = shadows.count = boxes.count = 0;
       people.begin();
       const job = delivery.job;
       const n = job?.recipients.length ?? 0;
@@ -126,6 +129,8 @@ export function pedestrians(
         const dist = Math.hypot(x - X, z - Z);
         if (dist > REACH || shadows.count >= ROOM) continue;
         if (dist < 6) bodies.push([x, z]);
+        if (dist < 10)
+          heard.push({ id: k - n, x, z, beat: Math.floor(stride / Math.PI) });
         const style = receiver?.style ?? route.style,
           phase = receiver ? k * 0.37 : route.phase;
         const y = heightAt(city.terrain, x, z) + 0.154;

@@ -37,4 +37,5 @@ SOFTWARE.
 Based on Toronto by Houssam Haidar — https://github.com/hhaidar/toronto-simulator
 The cars are made from its vehicle models, changed on 25 December 2026. Copyright (C) 2026 Houssam Haidar <https://haidar.io>
 The car models are under the Toronto Simulator License 1.0; its sections 2A (non-violence) and 5A (visible credit) apply. There is no warranty. License: /LICENSE-TORONTO.txt
+The sounds are cut and mixed by the same project from CC0 recordings, converted on 25 December 2026. Who recorded them: /sounds/CREDITS.txt
 Source code: https://github.com/hwbates/pedal-istanbul

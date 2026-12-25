@@ -22,7 +22,7 @@ Yerelde iki sekmeyle denemek için `npm run dev` yeterli. Aynı ağda iki cihaz 
 | [Kiremit çıkışı](https://pedal-istanbul-4529b9.up.flect.run/?road=95039314&segment=0) · [inişi](https://pedal-istanbul-4529b9.up.flect.run/?road=95039314&segment=1&reverse) | Eğim farkını hissetmek için aynı yolu iki yönde sür |
 | [Mürselpaşa Caddesi](https://pedal-istanbul-4529b9.up.flect.run/?road=329582423&segment=3) | Haliç kıyısından Fener yönüne git |
 
-**Klavye** — W/↑ pedal, A/D veya ←/→ yön, S/↓ fren ve geri, boşluk zil. M haritayı açar ve sürüşü duraklatır. R seçtiğin başlangıca döndürür. H arayüzü gizler veya geri getirir.
+**Klavye** — W/↑ pedal, A/D veya ←/→ yön, S/↓ fren ve geri, boşluk zil. M haritayı açar ve sürüşü duraklatır. N sesi kapatır ve açar. R seçtiğin başlangıca döndürür. H arayüzü gizler veya geri getirir.
 
 **Dokunmatik** — Soldaki pedi kaydırarak yön ver. Sağdan pedal, fren ve zili kullan. Haritayı büyütmek veya kapatmak için üzerine dokun. Dokunmatik girişin öncelikli olduğu cihazlarda [hafif sürüm](https://pedal-istanbul-4529b9.up.flect.run/?lite) açılır. [Tam ayrıntılı görünümü](https://pedal-istanbul-4529b9.up.flect.run/?full) de deneyebilirsin.
 
@@ -60,4 +60,4 @@ Bildiğin bir sokakta eksik bir çeşme mi var? Bir köşede bisiklet takılıyo
 
 ## Kaynaklar ve lisans
 
-Özgün kod ve belgeler [MIT lisanslıdır](LICENSE). Araç modelleri [Houssam Haidar'ın Toronto](https://github.com/hhaidar/toronto-simulator) projesinden gelir, 25 Aralık 2026'da değiştirildi ve MIT değildir: [Toronto Simulator License 1.0](vendor/toronto/LICENSE) altında kalır. Bu lisans, modelleri içeren bir oyunun yayınlanması için de şart koyar. Harita verisi © [OpenStreetMap katkıcıları](https://www.openstreetmap.org/copyright), [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/) kapsamındadır. Yükseklik verisi, belediye istatistikleri, dokular ve bağımlılıklar kendi koşullarını korur. [Kaynak dökümü](docs/SOURCES.md) ve [oyun künyesine](public/CREDITS.txt) bakabilirsin.
+Özgün kod ve belgeler [MIT lisanslıdır](LICENSE). Araç modelleri ve ses kayıtlarının kesilmiş halleri [Houssam Haidar'ın Toronto](https://github.com/hhaidar/toronto-simulator) projesinden gelir, 25 Aralık 2026'da değiştirildi ve MIT değildir: [Toronto Simulator License 1.0](vendor/toronto/LICENSE) altında kalır. Bu lisans, modelleri içeren bir oyunun yayınlanması için de şart koyar. Harita verisi © [OpenStreetMap katkıcıları](https://www.openstreetmap.org/copyright), [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/) kapsamındadır. Yükseklik verisi, belediye istatistikleri, dokular ve bağımlılıklar kendi koşullarını korur. [Kaynak dökümü](docs/SOURCES.md) ve [oyun künyesine](public/CREDITS.txt) bakabilirsin.

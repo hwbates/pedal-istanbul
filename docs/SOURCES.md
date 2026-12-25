@@ -44,6 +44,10 @@ OSM’den türetilen harita veritabanı ODbL 1.0 kapsamında dağıtılır. Kayn
 
 [Toronto by Houssam Haidar](https://github.com/hhaidar/toronto-simulator) · Toronto Simulator License 1.0 — sedan, two hatchbacks, van and taxi. Sedan, iki hatchback, panelvan ve taksi. [Original source / özgün kaynak](../vendor/toronto), [conversion / dönüştürme](../scripts/cars.mjs), [files / dosyalar](../public/cars).
 
+## Sounds · Sesler
+
+Recordings released under CC0 1.0, cut and mixed by [Toronto](https://github.com/hhaidar/toronto-simulator) and converted to AAC. CC0 kayıtlar, Toronto projesinin kesip karıştırdığı halleriyle. [Who recorded them / kayıtları yapanlar](../public/sounds/CREDITS.txt), [conversion / dönüştürme](../scripts/sounds.mjs). The tyres and freewheel of the bicycle are calculated in [sound.ts](../src/sound.ts). Bisikletin lastik ve serbest dişli sesi oyunda hesaplanır.
+
 ## Visual references · Görsel referanslar
 
 [Wikimedia Commons](https://commons.wikimedia.org/) photographs informed selected [houses](../data/houses.json), [landmarks](../src/landmarks.ts), [Vodina details](../src/vodina.ts) and the [waterfront](../src/shore.ts). The technical notes record examples including *T5 tram at Balat station (1)*, *(3)*, *T5 Fener station*, *Fener İskelesi* and *Balat İskelesi*. The project does not ship those photographs. Individual file links and author credits are incomplete. A useful first contribution is to identify a specific Commons file, its author and licence, and the feature it informed.

@@ -399,6 +399,25 @@ test("Araç bisiklet için frenler ve yol açılınca devam eder", () => {
   assert.equal(lead.z, 45);
 });
 
+test("Ses kayıtları eksiksiz, hafif ve künyeli", async () => {
+  const { takes } = await import("../src/takes.mjs");
+  let total = 0;
+  for (const [name, { loop, cuts }] of Object.entries(takes)) {
+    const file = readFileSync(`public/sounds/${name}.m4a`);
+    total += file.length;
+    // mvhd: zaman ölçeği ve süre.
+    const at = file.indexOf("mvhd") + 4;
+    const seconds = file.readUInt32BE(at + 16) / file.readUInt32BE(at + 12);
+    assert.ok(loop ? !cuts : cuts.length, name);
+    for (const [from, length] of loop ? [[0.1, loop]] : cuts)
+      assert.ok(from + length <= seconds + 0.02, `${name} ${from} ${seconds}`);
+  }
+  assert.ok(total < 1.5e6, `${total} bayt`);
+  const credits = readFileSync("public/sounds/CREDITS.txt", "utf8");
+  assert.match(credits, /CC0 1\.0/);
+  assert.ok(credits.match(/https:\/\/(freesound|archive)\.org/g).length > 30);
+});
+
 test("Bisiklet arabanın kaputuna girmez, geri çıkabilir", () => {
   const car = { x: 0, z: 0, angle: 0 };
   // Karşıdan gelen arabaya doğru sürüş.

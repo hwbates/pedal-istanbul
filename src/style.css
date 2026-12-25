@@ -801,11 +801,18 @@ body:has(#orderStatus:not([hidden])) #hint {
     top: calc(125px + env(safe-area-inset-top));
   }
 }
-@media (max-width: 375px) {
+@media (max-width: 440px) {
   header {
     display: none;
   }
 }
 .touch #pairStatus {
   top: calc(125px + env(safe-area-inset-top));
+}
+#sound .cross,
+#sound.off .waves {
+  display: none;
+}
+#sound.off .cross {
+  display: inline;
 }

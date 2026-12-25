@@ -895,6 +895,7 @@ export function shoreline(city: City, scene: T.Scene, sky: T.Texture) {
   const route = track(city.ferry);
   return {
     view,
+    ferry: ship.position,
     flow(time: number, x: number, z: number) {
       const lap = route.length / 4.6,
         clock = (time / lap + 0.36) % 2,

@@ -58,6 +58,22 @@ node scripts/people.mjs <rocketbox klasörü>
 
 Araç modelleri Houssam Haidar'ın Toronto projesinden gelir ve kendi lisansını korur (`vendor/toronto/LICENSE`). Yayınlamadan önce bu lisansın oyunun bütünü için koyduğu şartlara bakın. Özgün kaynak dosyaları değiştirilmeden `vendor/toronto` içinde durur. `node scripts/cars.mjs` bunlardan `public/cars` dosyalarını üretir, plakaları ve taksiyi Türkiye'ye uyarlar. `src/fleet.ts` modelleri yükler, `src/cars.ts` haritadaki araç numarasını model ve renkle eşler.
 
+### Sesler
+
+`src/sound.ts` sesleri ilk dokunuş veya tuştan sonra yükler. Uzaklık, yön ve hız her karede ses düzeyini belirler. Su, ağaç, çay ocağı ve yol yüzeyi saniyede dört kez aranır. Harita veya bir pencere açılınca sokak susar. **N** sesi kapatır, seçim tarayıcıda saklanır. Bisikletin lastik ve serbest dişli sesi kayıt değildir, oyunda hesaplanır.
+
+Kayıtların listesi ve kesim yerleri `src/takes.mjs` içindedir. Yeniden üretmek için macOS'ta şunu çalıştırın:
+
+```sh
+node scripts/sounds.mjs <toronto-simulator klasörü>
+```
+
+Asıl kayıtlar CC0'dır. Kesilmiş ve karıştırılmış halleri Toronto projesinden gelir, bu yüzden araçlarla aynı lisans notu onlar için de geçerlidir.
+
+### Yerel ağda oda açmak
+
+`VITE_RIDE_URL` ile derlenen sürüm odalar için yayındaki sunucuya bağlanır ve o sunucu başka adreslerden gelen oyunları reddeder. Telefonla yerel ağda denemek için değişkeni vermeden `npm run build && npm start` kullanın.
+
 ## Yokuş ve kedi testi
 
 [Kiremit çıkışı](http://localhost:5173/?road=95039314&segment=0) ve [aynı kesimden iniş](http://localhost:5173/?road=95039314&segment=1&reverse) için W tuşunu eşit süre basılı tutun. [Kiremit'te kedi geçişi](http://localhost:5173/?road=95039314&segment=1) için birkaç saniye durun. R konumu ve zamanlamayı sıfırlar. Yakındaki kediler yalnızca uygun rota varsa ve yaklaşan bisikletin tahmini yolu açıksa yürümeye başlar. Karşı kaldırımda 15–42 saniye dinlenirler.
