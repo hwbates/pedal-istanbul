@@ -1,4 +1,4 @@
-// Turns the dog, the gull, the pigeon and the bicycle of Toronto
+// Turns the gull, the pigeon and the bicycle of Toronto
 // (vendor/toronto) into small files: node scripts/animals.mjs (needs cwebp).
 // Based on Toronto by Houssam Haidar, https://github.com/hhaidar/toronto-simulator
 // Toronto Simulator License 1.0, see vendor/toronto/LICENSE.
@@ -9,7 +9,7 @@ import { join } from "node:path";
 import { DataUtils } from "three";
 import { runnerImport } from "vite";
 
-const { DOGS, BIRDS, Pose, PAGE, bicycle, VM, materialTable } = (
+const { BIRDS, PAGE, bicycle, VM, materialTable } = (
   await runnerImport("./scripts/animals-source.ts")
 ).module;
 const target = "public/animals";
@@ -22,134 +22,6 @@ const ease = (a, b, v) => {
   return t * t * (3 - 2 * t);
 };
 const blend = (a, b, t) => a.map((v, i) => mix(v, b[i], t));
-
-// The dogs of Istanbul's streets: no collar, a tag in the ear.
-// Coat of the original, tone, dark mask, colour of the tag.
-const strays = [
-  { base: 3, tone: [0.86, 0.72, 0.52], mask: 1, tag: [0.93, 0.72, 0.1] },
-  { base: 1, tone: [1, 1, 1], mask: 0, tag: [0.93, 0.72, 0.1] },
-  { base: 4, tone: [1, 1, 1], mask: 0, tag: [0.75, 0.16, 0.12] },
-  { base: 3, tone: [0.98, 0.95, 0.9], mask: 0, tag: [0.15, 0.4, 0.7] },
-  { base: 0, tone: [0.82, 0.72, 0.62], mask: 0.45, tag: [0.93, 0.72, 0.1] },
-];
-function stray() {
-  const dog = DOGS.dog();
-  for (const loft of dog.flesh.lofts) {
-    const { paint, name } = loft;
-    loft.paint = (q) => {
-      const { base, tone, mask, tag } = strays[q.coat];
-      // The collar is painted by height: up there it is out of the way.
-      let c = paint({ ...q, coat: base, y: name === "body" ? 99 : q.y });
-      if (name === "eye" || name === "nose") return c;
-      c = [...c.slice(0, 3).map((v, k) => v * tone[k]), c[3]];
-      const dark = [0.1, 0.085, 0.075, 0.8];
-      if (name === "body")
-        c = blend(c, dark, mask * 0.85 * ease(0.74, 0.86, q.t));
-      if (name === "ear") {
-        c = blend(c, dark, mask * 0.7);
-        if (Math.hypot((q.t - 0.42) * 1.2, q.a - 0.27) < 0.075)
-          c = [...tag, 0.5];
-      }
-      return c;
-    };
-  }
-  for (const hair of dog.flesh.hairs) {
-    const { paint } = hair;
-    hair.paint = (tip, q) => {
-      const { base, tone } = strays[q.coat],
-        c = paint(tip, { ...q, coat: base });
-      return [...c.slice(0, 3).map((v, k) => v * tone[k]), c[3]];
-    };
-  }
-  dog.coats = strays.length;
-  const { rig } = dog.flesh;
-  const at = (name) => rig.at[rig.of(name)];
-  // Two ways of resting that the original does not know.
-  const rest = {
-    // Belly on the ground, paws ahead, now and then a look around.
-    lie: (p, t) => {
-      const look = Math.sin(t * Math.PI * 2);
-      p.move("hips", 0, -0.352, 0)
-        .bend("hips", 0.02)
-        .bend("chest", 0.05 + 0.008 * Math.sin(t * Math.PI * 6))
-        .bend("neck", 0.05, 0.25 * look)
-        .bend("head", -0.06, 0.3 * look);
-      p.bend("tail1", -0.1, 0.5).bend("tail2", 0.05, 0.4).bend("tail3", 0, 0.3);
-      for (const [s, k] of [
-        ["R", 1],
-        ["L", -1],
-      ]) {
-        const arm = p.where("arm" + s),
-          leg = p.where("leg" + s);
-        p.reach(
-          "arm" + s,
-          "elbow" + s,
-          "wrist" + s,
-          [arm[0] + 0.012 * k, 0.05, arm[2] - 0.2],
-          1,
-        ).set("wrist" + s, 1.15);
-        p.reach(
-          "leg" + s,
-          "knee" + s,
-          "heel" + s,
-          [leg[0] + 0.055 * k, 0.05, leg[2] + 0.02],
-          -1,
-        ).set("heel" + s, 1.2);
-      }
-    },
-    // Flat on its side in the sun, fast asleep.
-    sleep: (p, t) => {
-      const breath = Math.sin(t * Math.PI * 2);
-      p.move("hips", 0, 0.115 - at("hips")[1], 0)
-        .bend("hips", 0, 0, 1.5)
-        .bend("loin", -0.06, 0.05)
-        .bend("chest", -0.1 + 0.012 * breath, 0.03)
-        .bend("neck", -0.12, -0.12)
-        .bend("head", -0.2, -0.1);
-      p.bend("tail1", 0.5, 0.1).bend("tail2", 0.1).bend("tail3", -0.15);
-      for (const [s, k] of [
-        ["R", 1],
-        ["L", -1],
-      ]) {
-        p.bend("arm" + s, 0.55 + 0.22 * k, 0, -0.06 * k)
-          .bend("elbow" + s, 0.25 - 0.1 * k)
-          .bend("wrist" + s, -0.5);
-        p.bend("leg" + s, 0.25 + 0.2 * k, 0, -0.06 * k)
-          .bend("knee" + s, -0.2 * k)
-          .bend("heel" + s, -0.35);
-      }
-    },
-  };
-  const size = dog.joints * 12,
-    parts = [dog.frames];
-  let first = dog.frames.length / size;
-  for (const [name, f] of Object.entries(rest)) {
-    const frames = 24,
-      out = new Float32Array(frames * size);
-    for (let i = 0; i < frames; i++) {
-      const p = new Pose(rig);
-      f(p, i / frames);
-      p.write(out, i * size);
-    }
-    parts.push(out);
-    dog.clips.push({
-      name,
-      frames,
-      secs: name === "sleep" ? 3.4 : 9,
-      stride: 0,
-      first,
-    });
-    first += frames;
-  }
-  const frames = new Float32Array(first * size);
-  let o = 0;
-  for (const part of parts) {
-    frames.set(part, o);
-    o += part.length;
-  }
-  dog.frames = frames;
-  return dog;
-}
 
 function store(file, blocks) {
   const layout = {},
@@ -188,11 +60,6 @@ function facing(idx, at, normal) {
 }
 
 const kinds = {
-  dog: {
-    make: stray,
-    lods: [0, 1],
-    clips: ["stand", "sniff", "sit", "walk", "run", "lie", "sleep"],
-  },
   pigeon: {
     make: BIRDS.pigeon,
     lods: [0, 2],

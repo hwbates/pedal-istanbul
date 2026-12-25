@@ -60,9 +60,9 @@ Araç modelleri Houssam Haidar'ın Toronto projesinden gelir ve kendi lisansın�
 
 ### Sokak hayvanları ve bisikletli
 
-`node scripts/animals.mjs` Toronto'nun köpek, güvercin, martı ve bisiklet modellerini `public/animals` altına yazar (`cwebp` gerekir). Köpeklere kulak küpesi ile yatma ve uyuma duruşlarını ekler. `node scripts/riders.mjs` Rocketbox insanlarına pedal çevirme hareketini ekler; `scripts/people.mjs` çalıştırılırsa ardından yeniden çalıştırılmalıdır.
+`node scripts/animals.mjs` Toronto'nun güvercin, martı ve bisiklet modellerini `public/animals` altına yazar (`cwebp` gerekir). `node scripts/postures.mjs` Rocketbox insanlarına pedal çevirme, oturup çay içme ve sohbet etme hareketlerini ekler; `scripts/people.mjs` çalıştırılırsa ardından yeniden çalıştırılmalıdır.
 
-`scripts/strays.mjs` köpeklerin ve güvercinlerin yerini harita üretilirken seçer. `src/herd.ts` hayvanları topluca çizer. `src/nap.mjs` köpeğin gününü, `src/flight.mjs` güvercinin kaçıp dönmesini hesaplar. Güvercinler hızlı yaklaşandan daha erken kaçar, yavaş yürüyen kedi daha çok yaklaşır. Sokak kedileri oyuncunun kedisiyle aynı modeli kullanır; gövde `src/sculpt.worker.ts` içinde, oyun açılırken hesaplanır ve uzaktakiler daha az tüy katmanıyla çizilir.
+`scripts/strays.mjs` köpeklerin ve güvercinlerin yerini harita üretilirken seçer. `src/herd.ts` kuşları topluca çizer. Köpekler (`src/hound.ts`) kediler gibi kendi çizimimizdir: gövdeyi `src/sculpt.ts` yumuşak kapsüllerden oluşturur, tüyler ince kabuklardır, `src/tread.mjs` yere basan patiyi yerinde tutar. `src/tea.mjs` hangi sandalyede kimin oturduğunu ve bardağın yolunu verir. `src/nap.mjs` köpeğin gününü, `src/flight.mjs` güvercinin kaçıp dönmesini hesaplar. Güvercinler hızlı yaklaşandan daha erken kaçar, yavaş yürüyen kedi daha çok yaklaşır. Sokak kedileri oyuncunun kedisiyle aynı modeli kullanır; gövde `src/sculpt.worker.ts` içinde, oyun açılırken hesaplanır ve uzaktakiler daha az tüy katmanıyla çizilir.
 
 ### Kedi olarak dolaşmak
 

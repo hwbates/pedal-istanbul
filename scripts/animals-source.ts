@@ -1,7 +1,6 @@
-// What scripts/animals.mjs and scripts/riders.mjs need from Toronto.
-export { DOGS } from "../vendor/toronto/src/models/animals/dogs.ts";
+// What scripts/animals.mjs needs from Toronto.
 export { BIRDS } from "../vendor/toronto/src/models/animals/birds.ts";
-export { Pose, PAGE } from "../vendor/toronto/src/models/animals/flesh.ts";
+export { PAGE } from "../vendor/toronto/src/models/animals/flesh.ts";
 export {
   BB,
   bicycle,

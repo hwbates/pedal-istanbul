@@ -142,13 +142,143 @@ const paw: Limb[] = [
     1,
   ]),
 ];
+// The street dog, 57 cm at the shoulder.
+export const houndSkeleton: [string, string, V][] = [
+  ["hips", "", [0, 0.49, -0.27]],
+  ["chest", "hips", [0, 0.49, -0.02]],
+  ["neck", "chest", [0, 0.535, 0.215]],
+  ["head", "neck", [0, 0.665, 0.335]],
+  ...[1, 2, 3, 4].map((i): [string, string, V] => [
+    "tail" + i,
+    i > 1 ? "tail" + (i - 1) : "hips",
+    [0, 0.525, -0.375 - (i - 1) * 0.085],
+  ]),
+  ...(["L", "R"] as const).flatMap((s): [string, string, V][] => {
+    const k = s === "L" ? 1 : -1;
+    return [
+      ["arm" + s, "chest", [k * 0.08, 0.475, 0.195]],
+      ["fore" + s, "arm" + s, [k * 0.086, 0.305, 0.12]],
+      ["paw" + s, "fore" + s, [k * 0.082, 0.078, 0.165]],
+      ["thigh" + s, "hips", [k * 0.075, 0.455, -0.285]],
+      ["shin" + s, "thigh" + s, [k * 0.09, 0.285, -0.2]],
+      ["foot" + s, "shin" + s, [k * 0.08, 0.155, -0.375]],
+      ["toe" + s, "foot" + s, [k * 0.08, 0.036, -0.33]],
+    ];
+  }),
+];
+const hb = (name: string) => houndSkeleton.findIndex(([n]) => n === name);
+const houndLimbs: Limb[] = [
+  // Rump, loins with a tucked belly, ribs, breast bone.
+  [[0, 0.468, -0.31], [0, 0.468, -0.2], 0.098, 0.104, 0.82, hb("hips")],
+  [[0, 0.478, -0.2], [0, 0.472, -0.06], 0.1, 0.104, 0.82, hb("hips")],
+  [[0, 0.468, -0.05], [0, 0.45, 0.08], 0.108, 0.128, 0.78, hb("chest")],
+  [[0, 0.45, 0.08], [0, 0.462, 0.17], 0.128, 0.112, 0.76, hb("chest")],
+  [[0, 0.41, 0.13], [0, 0.455, 0.225], 0.08, 0.075, 0.9, hb("chest")],
+  [[0, 0.52, 0.2], [0, 0.635, 0.315], 0.088, 0.066, 0.86, hb("neck")],
+  // Broad skull, stop, long muzzle, jaw.
+  [[0, 0.675, 0.335], [0, 0.672, 0.378], 0.066, 0.06, 1.08, hb("head")],
+  [[0, 0.668, 0.4], [0, 0.65, 0.49], 0.043, 0.0275, 1, hb("head")],
+  [[0, 0.65, 0.49], [0, 0.649, 0.508], 0.0275, 0.0235, 1.05, hb("head")],
+  [[0, 0.636, 0.38], [0, 0.628, 0.482], 0.034, 0.0165, 1, hb("head")],
+  ...[1, 2, 3, 4].map((i): Limb => [
+    [0, 0.525, -0.36 - (i - 1) * 0.085],
+    [0, 0.525, -0.36 - i * 0.085],
+    0.03 - i * 0.0042,
+    0.0258 - i * 0.0042,
+    1,
+    hb("tail" + i),
+  ]),
+  ...(["L", "R"] as const).flatMap((s): Limb[] => {
+    const k = s === "L" ? 1 : -1;
+    const at = (x: number, y: number, z: number): V => [k * x, y, z];
+    const b = (n: string) => hb(n + s);
+    const head = hb("head");
+    return [
+      [at(0.036, 0.655, 0.36), at(0.03, 0.65, 0.4), 0.036, 0.03, 1, head],
+      [at(0.018, 0.704, 0.402), at(0.036, 0.7, 0.392), 0.016, 0.014, 1, head],
+      // The ear folds over and hangs beside the cheek.
+      [at(0.044, 0.71, 0.332), at(0.07, 0.704, 0.338), 0.019, 0.0135, 1, head],
+      [at(0.072, 0.7, 0.336), at(0.09, 0.636, 0.356), 0.0125, 0.009, 1, head],
+      [at(0.074, 0.698, 0.35), at(0.09, 0.636, 0.364), 0.0125, 0.009, 1, head],
+      // Shoulder, elbow, wrist, paw.
+      [
+        at(0.062, 0.48, 0.165),
+        at(0.084, 0.315, 0.122),
+        0.082,
+        0.043,
+        0.72,
+        b("arm"),
+      ],
+      [
+        at(0.086, 0.305, 0.12),
+        at(0.082, 0.095, 0.158),
+        0.04,
+        0.024,
+        0.95,
+        b("fore"),
+      ],
+      [
+        at(0.082, 0.095, 0.158),
+        at(0.082, 0.045, 0.178),
+        0.024,
+        0.025,
+        1,
+        b("paw"),
+      ],
+      [
+        at(0.082, 0.032, 0.185),
+        at(0.082, 0.027, 0.222),
+        0.0285,
+        0.026,
+        1.12,
+        b("paw"),
+      ],
+      [
+        at(0.055, 0.44, -0.29),
+        at(0.086, 0.3, -0.21),
+        0.1,
+        0.057,
+        0.72,
+        b("thigh"),
+      ],
+      [
+        at(0.09, 0.285, -0.2),
+        at(0.08, 0.17, -0.36),
+        0.05,
+        0.025,
+        0.85,
+        b("shin"),
+      ],
+      [
+        at(0.08, 0.158, -0.374),
+        at(0.08, 0.05, -0.336),
+        0.0235,
+        0.0225,
+        1,
+        b("foot"),
+      ],
+      [
+        at(0.08, 0.032, -0.328),
+        at(0.08, 0.026, -0.288),
+        0.0275,
+        0.025,
+        1.12,
+        b("toe"),
+      ],
+    ];
+  }),
+];
+
 type Body = {
+  /** How far a bone's pull reaches past the next one. */
+  blend: number;
   limbs: Limb[];
   from: V;
   size: V;
   soft: (y: number, z: number) => number;
 };
 const whole: Body = {
+  blend: 0.009,
   limbs,
   from: [-0.115, -0.014, -0.54],
   size: [0.23, 0.45, 0.88],
@@ -156,11 +286,21 @@ const whole: Body = {
   soft: (y, z) => (z > 0.25 && y > 0.27 ? 0.009 : 0.016),
 };
 const foreleg: Body = {
+  blend: 0.009,
   limbs: paw,
   from: [-0.04, -0.045, -0.29],
   size: [0.08, 0.085, 0.36],
   soft: (_, z) => (z > 0.03 ? 0.0022 : 0.007),
 };
+const hound: Body = {
+  blend: 0.02,
+  limbs: houndLimbs,
+  from: [-0.15, -0.02, -0.76],
+  size: [0.3, 0.8, 1.32],
+  soft: (y, z) => (z > 0.36 && y > 0.58 ? 0.02 : 0.045),
+};
+const shapes = { cat: whole, paw: foreleg, dog: hound };
+export type Shape = keyof typeof shapes;
 
 function reach([a, b, r, q, flat]: Limb, x: number, y: number, z: number) {
   const dx = b[0] - a[0],
@@ -188,8 +328,8 @@ function skin(body: Body, x: number, y: number, z: number) {
 }
 
 /** Surface nets: one vertex in every cell that the skin passes through. */
-export function sculpt(s: number, mine = false) {
-  const body = mine ? foreleg : whole;
+export function sculpt(s: number, shape: Shape) {
+  const body = shapes[shape];
   const from = body.from,
     [nx, ny, nz] = body.size.map((l) => Math.ceil(l / s));
   const at = (i: number, j: number, k: number) => i + nx * (j + ny * k);
@@ -270,7 +410,7 @@ export function sculpt(s: number, mine = false) {
     normal = new Float32Array(count * 3),
     joints = new Uint16Array(count * 4),
     weights = new Float32Array(count * 4);
-  const e = 0.002;
+  const e = s / 3;
   for (let i = 0; i < count; i++) {
     const [x, y, z] = xyz.slice(i * 3, i * 3 + 3);
     const g = [
@@ -286,7 +426,7 @@ export function sculpt(s: number, mine = false) {
       near.set(limb[5], Math.min(near.get(limb[5]) ?? 1, d));
     }
     const best = [...near].sort((a, b) => a[1] - b[1]).slice(0, 4);
-    const w = best.map(([, d]) => Math.exp(-(d - best[0][1]) / 0.009));
+    const w = best.map(([, d]) => Math.exp(-(d - best[0][1]) / body.blend));
     const total = w.reduce((a, b) => a + b);
     best.forEach(([b], q) => {
       joints[i * 4 + q] = b;

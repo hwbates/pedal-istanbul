@@ -4,7 +4,43 @@ import { sidestep, walker } from "./motion.mjs";
 import { pose } from "./ground";
 import { lite } from "./quality";
 import { heightAt } from "./terrain.mjs";
+import { guests, sip } from "./tea.mjs";
 import type { City } from "./world";
+
+/** A tea glass with its narrow waist, two thirds full. */
+function glasses(count: number) {
+  const outline = [
+    [0, 0],
+    [0.019, 0],
+    [0.0225, 0.01],
+    [0.0215, 0.022],
+    [0.0165, 0.04],
+    [0.0175, 0.052],
+    [0.0225, 0.068],
+    [0.0225, 0.068],
+    [0.0245, 0.086],
+    [0.0225, 0.086],
+    [0.0205, 0.069],
+    [0, 0.0685],
+  ].map(([x, y]) => new T.Vector2(x, y - 0.043));
+  const geo = new T.LatheGeometry(outline, 12);
+  const color = new Float32Array(geo.attributes.position.count * 3);
+  const tea = new T.Color("#8f2c0f"),
+    rim = new T.Color("#e9ded0"),
+    top = new T.Color("#b5511d");
+  for (let i = 0; i < color.length / 3; i++) {
+    const k = i % outline.length;
+    (k < 7 ? tea : k < 11 ? rim : top).toArray(color, i * 3);
+  }
+  geo.setAttribute("color", new T.BufferAttribute(color, 3));
+  const mesh = new T.InstancedMesh(
+    geo,
+    new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.18 }),
+    count,
+  );
+  mesh.frustumCulled = false;
+  return mesh;
+}
 
 const REACH = lite ? 56 : 72,
   NEAR = lite ? 9 : 17,
@@ -58,6 +94,42 @@ export function pedestrians(
     boxes.setMatrixAt(boxes.count, local);
     boxes.setColorAt(boxes.count++, color.set(tint));
   }
+  const seats = guests(city).map((g) => {
+    const y = heightAt(city.terrain, g.x, g.z) + 0.154,
+      [u, v] = city.terraces[g.table].p;
+    return { ...g, y, table: heightAt(city.terrain, u, v) + 0.154 - y };
+  });
+  const cups = glasses(Math.max(1, seats.length));
+  scene.add(cups);
+  const pour = new T.Euler(),
+    glass = new T.Quaternion();
+  /** One guest and the glass, on the table or in the hand. */
+  function sitter(g: (typeof seats)[number], time: number, dist: number) {
+    root.makeRotationY(g.angle).setPosition(g.x, g.y, g.z);
+    const u = (time / (g.clip === "tea" ? 10.5 : 7.5) + g.phase) % 1;
+    people.add(
+      root,
+      g.style,
+      0,
+      0,
+      g.clip,
+      u,
+      dist < NEAR,
+      dyes[Math.floor(g.phase * 41) % dyes.length],
+    );
+    const {
+      lift,
+      tilt,
+      glass: p,
+    } = sip(g.clip === "tea" ? u : 0, people.mouth(g.style) ?? [0, 1.2, 0.1]);
+    local
+      .makeRotationFromQuaternion(
+        glass.setFromEuler(pour.set(-0.75 * tilt, 0, 0)),
+      )
+      .setPosition(p[0], p[1] + g.table * (1 - lift), p[2])
+      .premultiply(root);
+    cups.setMatrixAt(cups.count++, local);
+  }
   // How far each walker has stepped aside for the bicycle.
   const aside = city.walks.map((): [number, number] => [0, 0]);
   const bodies: [number, number][] = [];
@@ -92,6 +164,12 @@ export function pedestrians(
       people.begin();
       for (const r of riders)
         people.add(r.place, r.style, 0, 0, "ride", r.turn, true, dyes[0]);
+      cups.count = 0;
+      for (const g of seats) {
+        const dist = Math.hypot(g.x - X, g.z - Z);
+        if (dist < REACH) sitter(g, time, dist);
+      }
+      cups.instanceMatrix.needsUpdate = true;
       const job = delivery.job;
       const n = job?.recipients.length ?? 0;
       for (let k = 0; k < n + city.walks.length; k++) {
@@ -175,7 +253,7 @@ export function pedestrians(
         m.instanceMatrix.needsUpdate = true;
         if (m.instanceColor) m.instanceColor.needsUpdate = true;
       }
-      return shadows.count > 0 || riders.length > 0;
+      return shadows.count > 0 || cups.count > 0 || riders.length > 0;
     },
   };
 }

@@ -53,7 +53,7 @@ export function strays(city, blocks) {
           far(
             p,
             dogs.map((d) => d.p),
-            48,
+            78,
           ) &&
           far(p, sleeping, 1.6) &&
           free(p)
@@ -66,10 +66,13 @@ export function strays(city, blocks) {
             far(at(end + 0.5, k), sleeping, 0.8)
           )
             end += 0.5;
+          const turned = rng() < 0.5;
           const dog = {
             p,
-            angle: Math.atan2(dx, dz) + (rng() < 0.5 ? Math.PI : 0),
+            angle: Math.atan2(dx, dz) + (turned ? Math.PI : 0),
             coat: Math.floor(rng() * 5),
+            // Asleep, its legs point away from the wall.
+            legs: turned ? -side : side,
           };
           if (end - s > 7) dog.to = at(end, k);
           dogs.push(dog);

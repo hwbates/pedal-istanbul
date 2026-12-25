@@ -1,9 +1,9 @@
 import * as T from "three";
 
-// The dog, the gull and the pigeon of Toronto, prepared by scripts/animals.mjs.
+// The gull and the pigeon of Toronto, prepared by scripts/animals.mjs.
 // Like the people in crowd.ts: postures are blended here and handed over in one
 // small texture, so that all animals of a kind are drawn at once.
-export type Kind = "dog" | "pigeon" | "gull";
+export type Kind = "pigeon" | "gull";
 type Clip = { first: number; frames: number; secs: number; stride: number };
 type Entry = {
   bones: number;

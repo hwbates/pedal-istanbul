@@ -68,7 +68,7 @@ export type City = {
   start: number;
   cats: { p: P; across?: P; width: number; coat: number; angle: number }[];
   /** Lying by a wall; some stroll to a second place and back. */
-  dogs: { p: P; to?: P; angle: number; coat: number }[];
+  dogs: { p: P; to?: P; angle: number; coat: number; legs: number }[];
   pigeons: { p: P; n: number; along: number }[];
   stairs: Stairs[];
   steps: Flight[];
@@ -176,7 +176,7 @@ export async function world(
   const traffic = await parking(city, scene, sky, material);
   const people = pedestrians(scene, city, material);
   const beasts = herd(scene);
-  const dogs = streetDogs(city, scene, beasts, material);
+  const dogs = streetDogs(city, scene, material);
   const pets: T.Vector3[] = [];
   let time = 0;
   const leaves = foliageMaterial();

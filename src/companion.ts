@@ -3,7 +3,7 @@ import { grade, heightAt } from "./terrain.mjs";
 import type { City } from "./world";
 
 // The bicycle of Toronto (scripts/animals.mjs) and one of the people of the
-// street, who learned to ride in scripts/riders.mjs. Both look along +z.
+// street, who learned to ride in scripts/postures.mjs. Both look along +z.
 type Riders = { place: T.Matrix4; style: number; turn: number }[];
 const WHEEL = 0.34,
   GEAR = 2.6,

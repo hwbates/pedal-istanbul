@@ -4,13 +4,15 @@ import { lite } from "./quality";
 // People from the Microsoft Rocketbox library, prepared by scripts/people.mjs.
 // Bone matrices are blended here and handed to the graphics card in one small
 // texture, so a whole street of people costs one draw per figure and level.
-export type Clip = "walk" | "idle" | "hold" | "wave" | "ride";
+export type Clip = "walk" | "idle" | "hold" | "wave" | "ride" | "tea" | "chat";
 type Part =
   "position" | "normal" | "tex" | "joint" | "weight" | "far" | "near" | "table";
 type Entry = {
   file: string;
   bones: number;
   stride: number;
+  /** Where the mouth is at a table, for the rim of a glass. */
+  mouth: [number, number, number];
   clips: Record<Clip, [number, number]>;
   layout: Record<Part, [number, number]>;
 };
@@ -160,6 +162,7 @@ export function crowd(scene: T.Scene) {
         share * (f.table[a + k] * (1 - blend) + f.table[b + k] * blend);
   }
   return {
+    mouth: (style: number) => figures[style % figures.length]?.mouth,
     begin() {
       count = 0;
       for (const f of figures) for (const l of f.levels) l.mesh.count = 0;

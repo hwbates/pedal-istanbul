@@ -477,8 +477,39 @@ test("Kedinin yere basan patisi kaymaz", async () => {
   assert.ok(Math.abs(0.1 * Math.sin(a) + 0.1 * Math.sin(b) - 0.05) < 1e-9);
   assert.ok(Math.abs(0.1 * Math.cos(a) + 0.1 * Math.cos(b) - 0.15) < 1e-9);
 });
+test("Çay içenler sandalyede oturur, bardak dudağa gider ve döner", async () => {
+  const { guests, sip, RIM, SEAT } = await import("../src/tea.mjs");
+  const all = guests(city);
+  assert.deepEqual(all, guests(city));
+  assert.ok(all.length > city.terraces.length);
+  const chairs = new Set();
+  for (const g of all) {
+    const { p } = city.terraces[g.table];
+    chairs.add(g.table + ":" + g.side);
+    assert.ok(Math.abs(Math.hypot(g.x - p[0], g.z - p[1]) - 0.693) < 1e-6);
+    // Masaya bakar.
+    const ahead =
+      Math.sin(g.angle) * (p[0] - g.x) + Math.cos(g.angle) * (p[1] - g.z);
+    assert.ok(ahead > 0.69, String(ahead));
+  }
+  assert.equal(chairs.size, all.length, "bir sandalyeye bir kişi");
+  for (const { mouth, file } of JSON.parse(
+    readFileSync("public/people/people.json"),
+  )) {
+    assert.ok(mouth[1] > SEAT + 0.6 && mouth[1] < SEAT + 0.9, file);
+    const top = sip(RIM, mouth).glass;
+    assert.ok(Math.hypot(...top.map((v, i) => v - mouth[i])) < 0.07, file);
+    let old = sip(0, mouth).glass;
+    assert.deepEqual(old, sip(0.999, mouth).glass);
+    for (let u = 0; u < 1; u += 1 / 600) {
+      const { glass } = sip(u, mouth);
+      assert.ok(Math.hypot(...glass.map((v, i) => v - old[i])) < 0.012);
+      old = glass;
+    }
+  }
+});
 test("Köpekler ve güvercinler boş yerde durur", () => {
-  assert.ok(city.dogs.length > 100 && city.pigeons.length > 80);
+  assert.ok(city.dogs.length > 60 && city.pigeons.length > 80);
   for (const { p, to } of city.dogs)
     for (const q of to ? [p, to] : [p]) {
       assert.ok(!city.buildings.some((b) => inside(q, b.p)), q.join());
@@ -549,8 +580,8 @@ test("Hayvan, bisiklet ve sürücü dosyaları bütündür", () => {
   for (const piece of ["frame", "front", "rear", "crank", "left", "right"])
     assert.ok(bicycle.pivots[piece] && bicycle.layout[piece + "-index"][1] > 0);
   for (const { file, clips, bones, layout } of people) {
-    const [first, frames] = clips.ride;
-    assert.equal((first + frames) * bones * 12, layout.table[1], file);
+    const end = ["ride", "tea", "chat"].map((c) => clips[c][0] + clips[c][1]);
+    assert.equal(Math.max(...end) * bones * 12, layout.table[1], file);
     const raw = readFileSync(`public/people/${file}.bin`);
     assert.equal(raw.length, layout.table[0] + layout.table[1] * 2);
     // Üs bitleri dolu bir yarım sayı sonsuz ya da tanımsızdır.

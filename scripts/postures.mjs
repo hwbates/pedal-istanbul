@@ -1,12 +1,13 @@
-// Teaches the people in public/people to ride the bicycle of public/animals:
-//   node scripts/riders.mjs   (after scripts/people.mjs, which forgets it)
+// Teaches the people in public/people to ride the bicycle of public/animals
+// and to sit at the tables of a tea house (src/terraces.ts):
+//   node scripts/postures.mjs   (after scripts/people.mjs, which forgets them)
 // Trunk and head lean, legs are solved down to the pedals and arms to the
 // grips. The joints are found from the finished files: a joint is the point
 // that two neighbouring bones always carry to the same place.
 import { readFileSync, writeFileSync } from "node:fs";
+import { RIM, SEAT, sip } from "../src/tea.mjs";
 import { DataUtils, Matrix4, Quaternion, Vector3 } from "three";
 
-const FRAMES = 24;
 const V = (x = 0, y = 0, z = 0) => new Vector3(x, y, z);
 const side = (s) =>
   ["clavicle", "upper", "fore", "hand", "thigh", "calf", "foot", "toe"].map(
@@ -32,6 +33,123 @@ const GRIP = V(0.25, 1.033, 0.32),
   PEDAL = 0.127,
   SADDLE = V(0, 0.925, -0.25);
 const START = Math.atan2(0.34, 0.94);
+const mix = (a, b, t) => a + (b - a) * t;
+/** What a hand does: wrist, where the knuckles point, turns of arm and hand. */
+const hand = (wrist, ahead, arm, palm) => ({ wrist, ahead, arm, palm });
+const between = (a, b, t) =>
+  hand(
+    a.wrist.clone().lerp(b.wrist, t),
+    a.ahead.clone().lerp(b.ahead, t).normalize(),
+    mix(a.arm, b.arm, t),
+    mix(a.palm, b.palm, t),
+  );
+
+/** Every posture gives, for a moment 0..1 of its clip, the points to reach. */
+function riding(u) {
+  const angle = u * Math.PI * 2;
+  return {
+    lean: [0.3, 0.42, 0.5, 0.56, 0.36, 0.06],
+    look: 0,
+    // The hips sit on the saddle.
+    seat: SADDLE.clone().add(V(0, 0.075, 0)),
+    pole: V(0.75, -0.65, -0.35),
+    hand: (k) =>
+      hand(
+        V((GRIP.x + 0.008) * k, GRIP.y + 0.045, GRIP.z - 0.085),
+        V(0.05 * k, -0.32, 1),
+        0.6,
+        0.7,
+      ),
+    foot(k) {
+      const phase = START + angle + (k > 0 ? Math.PI : 0);
+      return {
+        ball: V(
+          PEDAL * k,
+          BRACKET.y - CRANK * Math.cos(phase) + 0.012 + 0.032,
+          BRACKET.z - CRANK * Math.sin(phase),
+        ),
+        // Heel a little up behind, a little down in front.
+        pitch: 0.2 + 0.16 * Math.sin(phase),
+      };
+    },
+  };
+}
+const lap = (k) =>
+  hand(V(0.135 * k, SEAT + 0.175, 0.2), V(-0.25 * k, -0.35, 1), 0.5, 0.75);
+const onTable = (k) =>
+  hand(V(0.17 * k, 0.808, 0.355), V(-0.75 * k, -0.03, 0.65), 0.5, 0.8);
+const seated = (lean, look, hands) => ({
+  lean,
+  look,
+  seat: V(0, SEAT + 0.088, -0.03),
+  pole: V(0.55, -0.8, -0.3),
+  hand: hands,
+  foot: (k) => ({
+    ball: V(0.12 * k, 0.034, k > 0 ? 0.45 : 0.37),
+    pitch: k > 0 ? 0 : 0.12,
+  }),
+});
+function drinking(u, mouth) {
+  const { reach, lift, tilt, glass } = sip(u, mouth);
+  const wave = Math.sin(u * Math.PI * 2);
+  // The hand holds the glass between thumb and fingers.
+  const ahead = V(mix(0.6, 0.9, lift), 0.22 * lift, mix(0.8, 0.28, lift));
+  ahead.normalize();
+  const out = V(ahead.z, 0, -ahead.x).normalize();
+  const wrist = V(...glass)
+    .addScaledVector(ahead, -0.108)
+    .addScaledVector(out, -0.03)
+    .add(V(0, 0.012 - 0.02 * lift, 0));
+  return seated(
+    [
+      -0.04,
+      0.1,
+      0.18 + 0.05 * reach,
+      0.24 + 0.1 * reach,
+      0.2 - 0.06 * lift,
+      0.08 + 0.05 * reach * (1 - lift) - 0.2 * tilt,
+    ],
+    0.16 * wave * (1 - reach),
+    (k) =>
+      k > 0
+        ? onTable(k)
+        : between(lap(k), hand(wrist, ahead, 0.1 * lift, 0.1 * lift), reach),
+  );
+}
+function talking(u) {
+  const a = u * Math.PI * 2,
+    say = Math.max(0, Math.sin(a)) ** 0.7,
+    beat = Math.sin(a * 5) * say;
+  return seated(
+    [
+      -0.08,
+      0.04,
+      0.1,
+      0.15 + 0.03 * say,
+      0.12,
+      0.03 + 0.05 * beat - 0.03 * Math.sin(a * 2),
+    ],
+    0.13 * Math.sin(a + 1),
+    (k) =>
+      k > 0
+        ? lap(k)
+        : between(
+            onTable(k),
+            hand(
+              V(-0.2, 0.93 + 0.03 * beat, 0.34),
+              V(0.35, 0.35 + 0.25 * beat, 0.8),
+              0,
+              -0.5,
+            ),
+            say,
+          ),
+  );
+}
+const postures = [
+  ["ride", 24, riding],
+  ["tea", 56, drinking],
+  ["chat", 40, talking],
+];
 
 const file = "public/people/people.json";
 const list = JSON.parse(readFileSync(file, "utf8"));
@@ -121,29 +239,40 @@ for (const entry of list) {
   const turn = rest.map((m) => new Quaternion().setFromRotationMatrix(m));
   const place = (n) => pivot[id(n)].clone().applyMatrix4(rest[id(n)]);
   const tilt = (a) => new Quaternion().setFromAxisAngle(V(1, 0, 0), a);
-  const lean = [0.3, 0.42, 0.5, 0.56, 0.36, 0.06];
+  const yaw = (a) => new Quaternion().setFromAxisAngle(V(0, 1, 0), a);
+  // The tip of the nose tells where the mouth is.
+  const lips = V(0, 0, -1);
+  for (let i = 0; i < at.length; i += 4) {
+    if (joint[i] !== id("head") || weight[i] < 200) continue;
+    const p = V(...at.subarray(i, i + 3)).applyMatrix4(rest[id("head")]);
+    if (Math.abs(p.x) < 0.03 && p.z > lips.z) lips.copy(p);
+  }
+  lips
+    .add(V(0, -0.042, -0.012))
+    .applyMatrix4(rest[id("head")].clone().invert());
 
   const hips = place("thighL").add(place("thighR")).multiplyScalar(0.5);
   const leg = [
     ["thigh", "calf"],
     ["calf", "foot"],
   ].map(([a, b]) => place(a + "L").distanceTo(place(b + "L")));
-  let worst = 0;
+  let worst = 0,
+    reach = 0;
   const frames = [];
-  for (let f = 0; f < FRAMES; f++) {
-    const angle = (f / FRAMES) * Math.PI * 2;
+  function strike(shape) {
+    const { lean } = shape;
     const now = turn.map((q) => q.clone());
     const spot = [];
     for (let b = 0; b < 6; b++) now[b].premultiply(tilt(lean[b]));
-    // The hips sit on the saddle and rock a little with the pedals.
-    const seat = SADDLE.clone().add(V(0, 0.075, 0));
+    now[4].premultiply(yaw(shape.look));
+    now[5].premultiply(yaw(shape.look * 2));
     const carry = (b, p) =>
       p.clone().sub(pivot[b]).applyQuaternion(now[b]).add(spot[b]);
     const mid = pivot[id("thighL")]
       .clone()
       .add(pivot[id("thighR")])
       .multiplyScalar(0.5);
-    spot[0] = seat.clone().sub(mid.sub(pivot[0]).applyQuaternion(now[0]));
+    spot[0] = shape.seat.clone().sub(mid.sub(pivot[0]).applyQuaternion(now[0]));
     for (let b = 1; b < 6; b++) spot[b] = carry(b - 1, pivot[b]);
     function swing(b, child, to) {
       const now_ = child.clone().sub(pivot[b]).applyQuaternion(now[b]);
@@ -187,16 +316,20 @@ for (const entry of list) {
       spot[c] = carry(3, pivot[c]);
       spot[u] = carry(c, pivot[u]);
       now[u].premultiply(tilt(lean[3]));
-      const grip = V(GRIP.x * k, GRIP.y, GRIP.z);
-      const wrist = grip.clone().add(V(0.008 * k, 0.045, -0.085));
-      solve(u, e, h, wrist, V(0.75 * k, -0.65, -0.35));
-      // Palms down: half of the turn is made by the forearm.
+      const { wrist, ahead, arm, palm } = shape.hand(k);
+      const { pole } = shape;
+      reach = Math.max(
+        reach,
+        solve(u, e, h, wrist, V(pole.x * k, pole.y, pole.z)),
+      );
+      // Half of the turn of the palm is made by the forearm.
       const along = wrist.clone().sub(spot[e]).normalize();
-      now[e].premultiply(new Quaternion().setFromAxisAngle(along, -k * 0.6));
+      now[e].premultiply(new Quaternion().setFromAxisAngle(along, -k * arm));
       now[h].copy(now[e]).multiply(turn[e].clone().invert()).multiply(turn[h]);
-      now[h].premultiply(new Quaternion().setFromAxisAngle(along, -k * 0.7));
-      const knuckles = V(0.05 * k, -0.32, 1).normalize();
-      now[h].premultiply(new Quaternion().setFromUnitVectors(along, knuckles));
+      now[h].premultiply(new Quaternion().setFromAxisAngle(along, -k * palm));
+      now[h].premultiply(
+        new Quaternion().setFromUnitVectors(along, ahead.clone().normalize()),
+      );
 
       const t = id("thigh" + s),
         w = id("calf" + s),
@@ -204,14 +337,7 @@ for (const entry of list) {
         o = id("toe" + s);
       spot[t] = carry(0, pivot[t]);
       now[t].premultiply(tilt(-0.6));
-      const phase = START + angle + (s === "L" ? Math.PI : 0);
-      const ball = V(
-        PEDAL * k,
-        BRACKET.y - CRANK * Math.cos(phase) + 0.012 + 0.032,
-        BRACKET.z - CRANK * Math.sin(phase),
-      );
-      // Heel a little up behind, a little down in front.
-      const pitch = 0.2 + 0.16 * Math.sin(phase);
+      const { ball, pitch } = shape.foot(k);
       now[a].premultiply(tilt(pitch));
       now[o].premultiply(tilt(pitch * 0.6));
       const ankle = ball
@@ -222,19 +348,33 @@ for (const entry of list) {
       now[a].copy(keep);
       spot[o] = carry(a, pivot[o]);
     }
-    for (let b = 0; b < names.length; b++) {
-      const m = new Matrix4().makeRotationFromQuaternion(now[b]);
-      m.setPosition(
-        spot[b].clone().sub(pivot[b].clone().applyQuaternion(now[b])),
-      );
-      const e = m.elements;
-      for (let r = 0; r < 3; r++)
-        for (let c = 0; c < 4; c++)
-          frames.push(DataUtils.toHalfFloat(e[c * 4 + r]));
-    }
+    return names.map((_, b) =>
+      new Matrix4()
+        .makeRotationFromQuaternion(now[b])
+        .setPosition(
+          spot[b].clone().sub(pivot[b].clone().applyQuaternion(now[b])),
+        ),
+    );
+  }
+  // Where the mouth is while drinking decides how far the glass comes up.
+  let mouth = [0, 1.2, 0.1];
+  for (let i = 0; i < 4; i++)
+    mouth = lips
+      .clone()
+      .applyMatrix4(strike(drinking(RIM, mouth))[id("head")])
+      .toArray();
+  entry.mouth = mouth.map((v) => +v.toFixed(4));
+  let next = old / size;
+  for (const [name, count, shape] of postures) {
+    entry.clips[name] = [next, count];
+    next += count;
+    for (let f = 0; f < count; f++)
+      for (const { elements: e } of strike(shape(f / count, mouth)))
+        for (let r = 0; r < 3; r++)
+          for (let c = 0; c < 4; c++)
+            frames.push(DataUtils.toHalfFloat(e[c * 4 + r]));
   }
   const ride = Uint16Array.from(frames);
-  entry.clips.ride = [old / size, FRAMES];
   entry.layout.table = [from, old + ride.length];
   writeFileSync(
     path,
@@ -259,6 +399,10 @@ for (const entry of list) {
     hips.y.toFixed(2),
     "en uzun",
     worst.toFixed(3),
+    "kol",
+    reach.toFixed(3),
+    "ağız",
+    entry.mouth.join(" "),
     "eklem hatası",
     gap.toFixed(4),
   );

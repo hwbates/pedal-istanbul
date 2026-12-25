@@ -1,4 +1,5 @@
 import * as T from "three";
+import { GLASS } from "./tea.mjs";
 import { heightAt } from "./terrain.mjs";
 import type { City } from "./world";
 
@@ -80,10 +81,17 @@ export function terraces(scene: T.Scene, city: City) {
           0.43,
           wood,
         );
-      // Small tea glasses and saucers
-      add(1, side * 0.235, table + 0.04, 0, 0.143, 0.019, 0.143, cream);
-      add(1, side * 0.235, table + 0.093, 0, 0.058, 0.089, 0.058, "#892912");
-      add(1, side * 0.235, table + 0.14, 0, 0.065, 0.009, 0.065, "#daa469");
+      // The saucer; the glass on it may be in somebody's hand (people.ts).
+      add(
+        1,
+        side * (0.693 - GLASS),
+        table + 0.036,
+        0,
+        0.13,
+        0.016,
+        0.13,
+        cream,
+      );
     }
     const pot = floor(1.272, 0.2);
     add(1, 1.272, pot + 0.224, 0.2, 0.414, 0.49, 0.414, "#ac5337");

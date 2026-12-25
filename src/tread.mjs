@@ -25,6 +25,7 @@ function often(v) {
   return mix(a[1], b[1], ramp(v, a[0], b[0]));
 }
 
+/** @type {Record<'frontL'|'frontR'|'hindL'|'hindR', number[]>} */
 export const places = {
   frontL: [0.044, 0.13],
   frontR: [-0.044, 0.13],
@@ -34,8 +35,8 @@ export const places = {
 /** @typedef {{x:number,z:number,away:number,lift:number,pitch:number,planted:boolean}} Foot */
 export const newTread = () => ({ beat: 0 });
 
-/** @param {{beat:number}} state @param {number} dt @param {number} speed @param {number} turn */
-export function tread(state, dt, speed, turn) {
+/** @param {{beat:number}} state @param {number} dt @param {number} speed @param {number} turn @param {typeof places} stand */
+export function tread(state, dt, speed, turn, stand = places) {
   const quick = Math.max(Math.abs(speed), Math.abs(turn) * 0.16, 1e-4);
   const freq = often(quick),
     trot = smooth(ramp(quick, 1.4, 2.6)),
@@ -54,7 +55,7 @@ export function tread(state, dt, speed, turn) {
   };
   const feet =
     /** @type {Record<'frontL'|'frontR'|'hindL'|'hindR', Foot>} */ ({});
-  for (const [name, [x, z]] of Object.entries(places)) {
+  for (const [name, [x, z]] of Object.entries(stand)) {
     // Walking cats set their paws close to one line.
     const X = x * mix(1, 0.62, ramp(Math.abs(speed), 0.2, 1));
     const vx = turn * z,

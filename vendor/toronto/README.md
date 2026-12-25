@@ -4,4 +4,4 @@ Unmodified source files from [Toronto by Houssam Haidar](https://github.com/hhai
 
 They are under the [Toronto Simulator License 1.0](LICENSE), sections 2A (non-violence) and 5A (visible credit) included. [scripts/cars.mjs](../../scripts/cars.mjs) turns them into the files in `public/cars` and changes them on the way: number plates and the colour of the taxi are Turkish, the van is a little smaller.
 
-[scripts/animals.mjs](../../scripts/animals.mjs) turns the dog, pigeon, gull and bicycle into the files in `public/animals`. The dogs lose their collar, get a tag in the ear and other coats, and learn to lie down and to sleep on their side.
+[scripts/animals.mjs](../../scripts/animals.mjs) turns the pigeon, gull and bicycle into the files in `public/animals`.
