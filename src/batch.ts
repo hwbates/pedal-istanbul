@@ -6,6 +6,8 @@ export class Batch {
   xyz: number[] = [];
   uv: number[] = [];
   rgb: number[] = [];
+  /** Only for soft shapes; everything else gets the normals of its faces. */
+  normal: number[] = [];
   tri(
     a: V,
     b: V,
@@ -49,7 +51,9 @@ export class Batch {
       ["uv", this.uv, 2],
     ] as const)
       g.setAttribute(key, new T.Float32BufferAttribute(arr, n));
-    g.computeVertexNormals();
+    if (this.normal.length === this.xyz.length)
+      g.setAttribute("normal", new T.Float32BufferAttribute(this.normal, 3));
+    else g.computeVertexNormals();
     return new T.Mesh(g, mat);
   }
 }
