@@ -590,6 +590,111 @@ test("Kedi sahafa yalnız kapıdan girer ve en üst rafa çıkabilir", async () 
   }
   assert.equal(city.buildings.filter((b) => b.id === NOOK).length, 1);
 });
+test("Kedi Vodina'dan damlara çıkar, köprüden geçip Haliç'i gören dama varır", async () => {
+  const { eaves, ROOFS, KERB } = await import("../src/eaves.mjs");
+  const { perches } = await import("../src/perch.ts");
+  const { newCat, stalk } = await import("../src/stalk.mjs");
+  const way = eaves(city);
+  const { ground, roof, leap } = perches(city, [], [], []);
+  const still = { steer: 0, go: false, run: false, back: false, jump: false };
+  const dt = 1 / 60;
+  const face = (cat, [x, z]) => (cat.angle = Math.atan2(x - cat.x, cat.z - z));
+  /** Yürür; önüne alçak duvar çıkarsa zıplar. */
+  const walk = (cat, to, seconds = 14, run = false) => {
+    for (let t = 0; t < seconds; t += dt) {
+      if (!cat.air) face(cat, to);
+      const ahead = ground(
+        cat.x + Math.sin(cat.angle) * 0.3,
+        cat.z - Math.cos(cat.angle) * 0.3,
+        cat.y,
+      );
+      const stuck = !cat.air && t > 0.5 && ahead > cat.y + 0.3;
+      stalk(
+        cat,
+        { ...still, go: true, run, jump: stuck },
+        dt,
+        ground,
+        roof,
+        leap,
+      );
+      if (!cat.air && Math.hypot(cat.x - to[0], cat.z - to[1]) < 0.2)
+        return true;
+    }
+    return false;
+  };
+  const wait = (cat, input = still, seconds = 1.2) => {
+    for (let t = 0; t < seconds; t += dt)
+      stalk(
+        cat,
+        { ...input, jump: input.jump && t === 0 },
+        dt,
+        ground,
+        roof,
+        leap,
+      );
+  };
+  // Basamaklar arası, bir kedinin sıçrayabileceği kadar.
+  const heights = [way.street, ...way.ledges.map((o) => o.y)];
+  heights.push(way.houses.get(527404955).top);
+  heights.slice(1).forEach((y, i) => assert.ok(y - heights[i] < 1.4));
+
+  const [x, z] = way.wall.at(0.75, 1.5);
+  const cat = newCat(x, z, 0, ground(x, z));
+  assert.ok(Math.abs(cat.y - way.street) < 0.3, "sokakta başlar");
+  for (const [i, o] of way.ledges.entries()) {
+    // Tam nişan almak gerekmez, W basılı kalsa da düşmez.
+    face(cat, [o.x, o.z]);
+    cat.angle += i % 2 ? 0.45 : -0.45;
+    wait(cat, { ...still, go: true, jump: true }, 2.2);
+    assert.ok(!cat.air && Math.abs(cat.y - o.y) < 0.02, `basamak ${i + 1}`);
+  }
+  cat.angle = way.wall.heading + Math.PI;
+  wait(cat, { ...still, go: true, jump: true });
+  assert.ok(way.aloft(cat.x, cat.z, cat.y), "damda");
+
+  const { a, b } = way.bridge;
+  const steps = [
+    [527404955, 4, 2.2, -7.4],
+    [763975288, 3, 2.2, -6.2],
+    [527404956, 3, 2.3, -8.6],
+    [527404957, 3, 2.2, -8.8],
+  ].map(([id, edge, s, t]) => way.frame(id, edge).at(s, t));
+  for (const [i, to] of steps.entries()) assert.ok(walk(cat, to), `dam ${i}`);
+  assert.ok(walk(cat, [a[0], a[2]]), "köprünün başı");
+  // Yan yan yürüse de köprüden düşmez.
+  assert.ok(walk(cat, [(a[0] + b[0]) / 2, (a[2] + b[2]) / 2]), "ortası");
+  const side = Math.atan2(b[0] - a[0], a[2] - b[2]);
+  cat.angle = side + 0.7;
+  wait(cat, { ...still, go: true }, 4);
+  assert.ok(cat.y >= a[1] - 0.1, "köprüde kalır");
+  assert.ok(walk(cat, [b[0], b[2]]), "köprüyü geçer");
+  const { meeting } = way;
+  assert.ok(walk(cat, [meeting.x, meeting.z], 20), "toplantıya varır");
+  assert.ok(Math.abs(cat.y - meeting.y) < 0.3);
+  // Yürüyen kedi damın kenarında durur, koşan atlar ve sokağa iner.
+  const edge = [
+    cat.x + Math.sin(meeting.heading) * 5,
+    cat.z - Math.cos(meeting.heading) * 5,
+  ];
+  walk(cat, edge, 0.45);
+  wait(cat, { ...still, go: true }, 3);
+  assert.ok(cat.y >= meeting.y - 0.02 && cat.y < meeting.y + KERB + 0.02);
+  face(cat, edge);
+  wait(cat, { ...still, go: true, run: true }, 3);
+  assert.ok(!cat.air && cat.y < meeting.y - 8, "sokakta");
+
+  // Rafların ve köprünün altından geçilir.
+  const mid = [(a[0] + b[0]) / 2, (a[2] + b[2]) / 2];
+  const below = ground(...mid, way.street);
+  assert.ok(below < way.street && ground(...mid) > below + 6);
+  // Öteki evler kapalı kalır.
+  for (const o of city.buildings) {
+    if (ROOFS.includes(o.id) || o.id === 525496407) continue;
+    const u = (o.p[0][0] + o.p[1][0]) / 2,
+      w = (o.p[0][1] + o.p[1][1]) / 2;
+    assert.equal(ground(u, w), Infinity);
+  }
+});
 test("Çay içenler sandalyede oturur, bardak dudağa gider ve döner", async () => {
   const { guests, sip, RIM, SEAT } = await import("../src/tea.mjs");
   const all = guests(city);

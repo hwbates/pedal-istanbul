@@ -111,6 +111,7 @@ const {
   riders,
   cars,
   shop,
+  damlar,
 } = await world(city, scene, sky, glow);
 scene.background = sky;
 scene.backgroundIntensity = 1.57;
@@ -214,11 +215,23 @@ let cat: { coat: Coat; life: ReturnType<typeof prowl> } | undefined,
   leap = false;
 const roles = el("roles") as HTMLDialogElement;
 const paused = () => pair.dialog.open || courier.board.open || roles.open;
-const call = () => (cat ? audio.meow() : audio.bell());
+const call = () => {
+  if (!cat) return audio.bell();
+  audio.meow();
+  // The cats on the roof answer.
+  if (damlar && damlar.near(x, cat.life.cat.y, z) < 7)
+    for (const wait of [700, 1150, 1900])
+      setTimeout(() => cat && audio.meow(), wait);
+};
+/** Up on the roofs of the cats. */
+const aloft = () => !!cat && !!damlar?.aloft(x, z, cat.life.cat.y);
 function wear(coat: Coat) {
   cat?.life.dispose();
-  const ground = (p: number, q: number) =>
-    bump([p, q]) ? Infinity : place.ground(p, q);
+  // Trams and people only count for a cat that is down among them.
+  const ground = (p: number, q: number, y?: number) =>
+    (y === undefined || y < heightAt(terrain, p, q) + 2.4) && bump([p, q])
+      ? Infinity
+      : place.ground(p, q, y);
   cat = {
     coat,
     life: prowl(scene, cam, coat, { ...place, step: ground }, { x, z, angle }),
@@ -460,14 +473,19 @@ function hud() {
       best = dist;
     }
   }
-  el("street").textContent = shop?.inside(x, z) ? "Sahaf" : name;
+  const up = aloft();
+  el("street").textContent = shop?.inside(x, z)
+    ? "Sahaf"
+    : up
+      ? "Damlar"
+      : name;
   const incline = Math.round(grade(terrain, x, z, angle) * 100);
   el("incline").textContent =
     (incline > 0 ? "↗ " : incline < 0 ? "↘ " : "→ ") +
     "%" +
     Math.abs(incline) +
     " · " +
-    Math.round(heightAt(terrain, x, z)) +
+    Math.round(up ? cat!.life.cat.y : heightAt(terrain, x, z)) +
     " m";
   el("speed").textContent = String(Math.round(Math.abs(v) * 3.6));
   el("distance").textContent =
@@ -510,7 +528,16 @@ function frame(now: number) {
   if (pair.update(dt)) dirty = true;
   const moving =
     !large &&
-    animate(dt, x, z, v, angle, courier.delivery, cat?.life.aboard, !!cat);
+    animate(
+      dt,
+      x,
+      z,
+      v,
+      angle,
+      courier.delivery,
+      cat?.life.aboard,
+      cat?.life.cat.y,
+    );
   const flying = !large && flocks.tick(dt, (airtime += dt), x, z, v);
   beasts.end();
   if (!dirty && !moving && !flying && (large || (idle && !courier.count))) {
@@ -567,6 +594,8 @@ function frame(now: number) {
     const indoors = !!shop?.inside(x, z);
     if (indoors)
       found("sahaf", "Sahafı buldun", "Kapısını yalnız kediler bilir.");
+    if (cat && damlar && damlar.near(x, cat.life.cat.y, z) < 1.6)
+      found("damlar", "Dam meclisini buldun", "Bir minderi hep boş tutarlar.");
     audio.tick(dt, {
       x,
       z,
@@ -633,7 +662,11 @@ function frame(now: number) {
   }
   cam.updateMatrixWorld(true);
   // Eyes adapt within a second or two, faster than that would flicker.
-  const wanted = shop?.inside(x, z) ? 1.6 : glow.exposure(x, z, angle);
+  const wanted = shop?.inside(x, z)
+    ? 1.6
+    : aloft()
+      ? 1.08
+      : glow.exposure(x, z, angle);
   renderer.toneMappingExposure = settled
     ? T.MathUtils.damp(renderer.toneMappingExposure, wanted, 1.4, dt)
     : wanted;

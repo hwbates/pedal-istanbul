@@ -1,6 +1,7 @@
 import { inside, near } from "./math.mjs";
 import { heightAt } from "./terrain.mjs";
 import { NOOK, nook } from "./nook.mjs";
+import { ROOFS, eaves } from "./eaves.mjs";
 import type { City, P } from "./world";
 
 /** A car one can stand on; `lid` gives its height along its length. */
@@ -28,7 +29,7 @@ export function perches(
   parked: Lid[],
   moving: Lid[],
 ) {
-  type Test = (x: number, z: number, base: number) => number;
+  type Test = (x: number, z: number, base: number, y?: number) => number;
   // Everything lies in the squares of a grid that it touches.
   const grid = new Map<string, Test[]>();
   function add(b: Box, test: Test) {
@@ -38,8 +39,8 @@ export function perches(
         if (!grid.has(key)) grid.set(key, []);
         grid
           .get(key)!
-          .push((x, z, base) =>
-            within(b, x, z) ? test(x, z, base) : -Infinity,
+          .push((x, z, base, y) =>
+            within(b, x, z) ? test(x, z, base, y) : -Infinity,
           );
       }
   }
@@ -52,14 +53,19 @@ export function perches(
       near([x, z], p, q) < r ? base + top : -Infinity,
     );
 
-  const shop = nook(city);
+  const shop = nook(city),
+    high = eaves(city);
   for (const { p, id } of city.buildings)
     add(box(p, 0.14), (x, z) =>
       inside([x, z], p) ||
       p.some((q, i) => near([x, z], q, p[(i + 1) % p.length]) < 0.14)
-        ? ((id === NOOK && shop?.ground(x, z)) ?? Infinity) || Infinity
+        ? (id === NOOK && shop?.ground(x, z)) ||
+          (high && ROOFS.includes(id) ? high.roof(id, x, z) : Infinity)
         : -Infinity,
     );
+  // Shelves on a wall and a plank over the street: one may be below them.
+  for (const span of high?.spans ?? [])
+    add(box(span as P[], 0.7), (x, z, _base, y) => high!.hung(x, z, y));
   for (const [p, q] of barriers) line(p, q, 0.16);
   for (const w of city.walls)
     w.p.slice(1).forEach((q, i) => {
@@ -140,13 +146,15 @@ export function perches(
   for (const car of parked)
     add(box([[car.x, car.z]], 3), (x, z, base) => top(car, x, z, base));
 
-  function ground(x: number, z: number) {
+  /** `at` is the height of whoever asks; without it, what is on top. */
+  function ground(x: number, z: number, at?: number) {
     const [left, up, right, down] = city.box;
     if (x < left || x > right || z < up || z > down) return Infinity;
     const base = heightAt(city.terrain, x, z);
     let y = base + 0.005;
     const key = Math.floor(x / CELL) + "," + Math.floor(z / CELL);
-    for (const test of grid.get(key) ?? []) y = Math.max(y, test(x, z, base));
+    for (const test of grid.get(key) ?? [])
+      y = Math.max(y, test(x, z, base, at));
     for (const car of moving) y = Math.max(y, top(car, x, z, base));
     return y;
   }
@@ -157,5 +165,11 @@ export function perches(
       const h = top(car, x, z, base);
       return h > base + 0.4 && Math.abs(h - y) < 0.15;
     });
-  return { ground, ride, roof: shop?.roof ?? (() => Infinity) };
+  return {
+    ground,
+    ride,
+    roof: shop?.roof ?? (() => Infinity),
+    leap: high?.leap,
+    outward: high?.outward,
+  };
 }

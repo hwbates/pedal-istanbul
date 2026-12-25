@@ -1,4 +1,5 @@
 import { bookshop } from "./bookshop";
+import { rooftops } from "./rooftops";
 import { wires } from "./wires";
 import { seamGrass } from "./understory";
 import { wallWeather } from "./patina";
@@ -190,7 +191,8 @@ export async function world(
   steps(scene, city);
   bunting(scene, city);
   wires(scene, city, clock);
-  const shop = bookshop(scene, city);
+  const shop = bookshop(scene, city),
+    damlar = rooftops(scene, city);
   labels(scene, city);
   const coast = shoreline(city, scene, sky);
   const line = trams(city, scene, sky);
@@ -514,6 +516,7 @@ export async function world(
     bump: (p: P) => line.hit(p) || people.hit(p) || dogs.hit(p),
     beasts,
     shop,
+    damlar,
     riders: people.riders,
     cars: traffic.active,
     lots: traffic.lots,
@@ -539,21 +542,25 @@ export async function world(
       angle: number,
       delivery: import("./orders").Delivery,
       aboard = false,
-      feline = false,
+      /** Height of the paws, for a cat. */
+      paws?: number,
     ) {
       time += dt;
       clock.value = time;
       pets.length = 0;
       const cats = showCats(dt, x, z, v, angle);
       beasts.begin();
-      const awake = dogs.tick(dt, x, z, feline);
-      const cars = traffic.tick(dt, x, z, pets, aboard);
+      const high = paws !== undefined && !!damlar?.aloft(x, z, paws);
+      const awake = dogs.tick(dt, x, z, paws !== undefined && !high);
+      const cars = traffic.tick(dt, x, z, pets, aboard || high);
       const walking = people.tick(dt, time, x, z, v, angle, delivery);
       const riding = line.tick(dt, x, z);
       coast.flow(time, x, z);
       const cosy = shop?.tick(dt, x, z);
+      const party = damlar?.tick(dt, x, z, paws);
       return (
         cosy ||
+        party ||
         awake ||
         cats ||
         riding ||

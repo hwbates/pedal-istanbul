@@ -7,6 +7,7 @@ const STEP = 0.3; // what a cat walks up without a thought
 const GRAB = 0.5; // what its paws still reach at the end of a leap
 export const LEAP = 5.7; // m/s, enough for a car roof
 const GRAVITY = 11;
+const DEEP = 1.7; // a drop that a walking cat stops at
 export const pace = { walk: 1.35, run: 7.2, back: -0.7 };
 
 const damp = (a, b, rate, dt) => b + (a - b) * Math.exp(-rate * dt);
@@ -20,12 +21,26 @@ export const newCat = (x, z, angle, y) => ({
   speed: 0,
   rise: 0,
   air: false,
+  /** Where a leap is meant to end. */
+  goal: undefined,
   /** Metres walked since the start. */
   way: 0,
 });
 
-/** input: { steer: -1..1, go, run, back, jump } */
-export function stalk(cat, input, dt, ground, roof = () => Infinity) {
+/**
+ * input: { steer: -1..1, go, run, back, jump }. `ground` also gets the height
+ * of the cat, as one may pass below a plank. `leap(cat)` names the ledge that
+ * a leap is meant for, if there is one.
+ */
+export function stalk(
+  cat,
+  input,
+  dt,
+  over,
+  roof = () => Infinity,
+  leap = /** @type {(cat: any) => any} */ (() => undefined),
+) {
+  const ground = (x, z) => over(x, z, cat.y);
   const want = input.go
     ? input.run
       ? pace.run
@@ -42,12 +57,32 @@ export function stalk(cat, input, dt, ground, roof = () => Infinity) {
   if (input.jump && !cat.air) {
     cat.air = true;
     cat.rise = LEAP;
+    cat.goal = leap(cat);
     if (input.go) cat.speed = Math.max(cat.speed, 3.4);
+  }
+  if (cat.goal) {
+    // It has judged the distance: just as fast as it takes to get there.
+    const { x, z, y } = cat.goal,
+      far = Math.hypot(x - cat.x, z - cat.z),
+      left = cat.rise ** 2 + 2 * GRAVITY * (cat.y - y);
+    if (left < 0) cat.goal = undefined;
+    else {
+      const time = (cat.rise + Math.sqrt(left)) / GRAVITY,
+        off = Math.atan2(x - cat.x, cat.z - z) - cat.angle;
+      if (far > 0.05)
+        cat.angle +=
+          Math.atan2(Math.sin(off), Math.cos(off)) * (1 - Math.exp(-16 * dt));
+      cat.turn = 0;
+      cat.speed = far > 0.02 ? Math.min(5, far / Math.max(time, dt)) : 0;
+    }
   }
 
   const reach = cat.air ? GRAB : STEP;
   const climbs = (x, z) => ground(x, z) <= cat.y + reach;
   const free = climbs(cat.x, cat.z);
+  // Walking, it does not step off a roof. Running, it may.
+  const careful = !cat.air && !input.run && ground(cat.x, cat.z) > cat.y - 0.32;
+  const falls = (x, z) => careful && ground(x, z) < cat.y - DEEP;
   const far = Math.abs(cat.speed) * dt,
     n = Math.ceil(far / 0.08) || 0;
   for (let i = 0; i < n; i++) {
@@ -60,7 +95,10 @@ export function stalk(cat, input, dt, ground, roof = () => Infinity) {
       const x = cat.x + Math.sin(a) * s,
         z = cat.z - Math.cos(a) * s;
       // Whoever is stuck in something may leave it, but not enter a house.
-      if (climbs(x, z) || (!free && ground(x, z) < Infinity)) {
+      if (
+        (climbs(x, z) && !falls(x, z)) ||
+        (!free && ground(x, z) < Infinity)
+      ) {
         cat.x = x;
         cat.z = z;
         cat.way += s;
@@ -97,6 +135,8 @@ export function stalk(cat, input, dt, ground, roof = () => Infinity) {
       cat.y = floor;
       cat.air = false;
       cat.rise = 0;
+      if (cat.goal) cat.speed = 0;
+      cat.goal = undefined;
     }
   }
   return cat;

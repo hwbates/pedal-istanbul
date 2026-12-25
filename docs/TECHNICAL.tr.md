@@ -88,7 +88,11 @@ Kayıtlar CC0'dır. Kesilmiş halleri Toronto projesinden gelir. O projenin `CRE
 
 ### Gizli yerler
 
-Vodina Caddesi'ndeki sahafa yalnız kedi girebilir. `src/nook.mjs` odanın ölçülerini, eşyaların yüksekliklerini ve kapı aralığını tutar; `src/perch.ts` binayı o aralıktan açar, bisiklet için kapalı kalır. `src/bookshop.ts` içini biri yaklaşınca bir kez kurar; lambaların ışığı renklere önceden işlenir. `src/radio.ts` radyodaki udu o anda üretir, kayıt kullanmaz. Dükkân uydurmadır; o binada kayıtlı bir işletme yoktur. Bulunan yerler `localStorage` içinde `sirlar` altında durur, keşif notu yalnız ilk girişte çıkar.
+Vodina Caddesi'ndeki sahafa yalnız kedi girebilir. `src/nook.mjs` odanın ölçülerini, eşyaların yüksekliklerini ve kapı aralığını tutar; `src/perch.ts` binayı o aralıktan açar, bisiklet için kapalı kalır. `src/bookshop.ts` içini biri yaklaşınca bir kez kurar; lambaların ışığı renklere önceden işlenir. `src/radio.ts` radyodaki udu o anda üretir, kayıt kullanmaz. Dükkân uydurmadır; o binada kayıtlı bir işletme yoktur.
+
+Damlara da yalnız kedi çıkar. `src/eaves.mjs` Vodina Caddesi'ndeki kedi merdivenini, üzerinde yürünen on altı damı, Yıldırım Caddesi'nin üstündeki tahtayı ve toplantı yerini hesaplar; `src/rooftops.ts` bunları biri yaklaşınca çizer. Öteki binaların damları kapalıdır. Zemin yüksekliği artık soranın yüksekliğine de bakar: rafın ve köprünün altından geçilir, üstünde durulur. Kedi zıplarken baktığı basamağı hedef alır (`leap`), yürürken 1,7 metreden derin bir boşluğa adım atmaz; koşarken atlayabilir. Evler, yükseklikler ve sokaklar gerçek veridendir; merdiven, köprü ve damlardaki eşyalar uydurmadır.
+
+Bulunan yerler `localStorage` içinde `sirlar` altında durur, keşif notu yalnız ilk girişte çıkar.
 
 ## Yokuş ve kedi testi
 

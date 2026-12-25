@@ -12,7 +12,7 @@ export type Paws = {
 };
 type Place = ReturnType<typeof perches> & {
   /** Like ground, with trams and people in the way. */
-  step: (x: number, z: number) => number;
+  step: (x: number, z: number, y?: number) => number;
 };
 
 /** A round shadow that stays on the ground when the cat leaves it. */
@@ -61,11 +61,11 @@ export function prowl(
   scene: T.Scene,
   cam: T.PerspectiveCamera,
   coat: Coat,
-  { ground, ride, roof, step }: Place,
+  { ground, ride, roof, step, leap, outward }: Place,
   start: { x: number; z: number; angle: number },
 ) {
-  const floor = (x: number, z: number) => {
-    const y = ground(x, z);
+  const floor = (x: number, z: number, at?: number) => {
+    const y = ground(x, z, at);
     return y < Infinity ? y : undefined;
   };
   const cat = newCat(
@@ -86,6 +86,7 @@ export function prowl(
     aimY = cat.y,
     lookX = 0,
     lookY = 0,
+    aside = 0,
     held = false;
 
   function tick(dt: number, paws: Paws) {
@@ -101,11 +102,11 @@ export function prowl(
         cat.z = car.z - dx * s + dz * c;
         cat.angle -= turned;
         follow -= turned;
-        const y = floor(cat.x, cat.z);
+        const y = floor(cat.x, cat.z, cat.y);
         if (y !== undefined && Math.abs(y - cat.y) < 0.5) cat.y = y;
       }
     }
-    stalk(cat, paws, dt, step, roof);
+    stalk(cat, paws, dt, step, roof, leap);
     car = cat.air ? undefined : ride(cat.x, cat.z, cat.y);
     if (car) seat = { x: car.x, z: car.z, angle: car.angle };
 
@@ -116,15 +117,15 @@ export function prowl(
     const slope = cat.air
       ? 0
       : Math.atan(
-          (near(ground(cat.x + fx, cat.z + fz)) -
-            near(ground(cat.x - fx, cat.z - fz))) /
+          (near(ground(cat.x + fx, cat.z + fz, cat.y)) -
+            near(ground(cat.x - fx, cat.z - fz, cat.y))) /
             0.32,
         );
     tilt = T.MathUtils.damp(tilt, slope, 12, dt);
     model.root.position.set(cat.x, cat.y, cat.z);
     model.root.rotation.set(-tilt, Math.PI - cat.angle, 0);
     model.animate(dt, cat);
-    const under = floor(cat.x, cat.z) ?? cat.y;
+    const under = floor(cat.x, cat.z, cat.y) ?? cat.y;
     shade.lay(
       cat.x,
       cat.z,
@@ -148,7 +149,16 @@ export function prowl(
       lookY = T.MathUtils.damp(lookY, 0, 2.2, dt);
     }
     aimY = T.MathUtils.damp(aimY, cat.y, cat.air ? 7 : 10, dt);
-    const a = follow + lookX,
+    // On a shelf the eye stays on the side of the street, clear of the wall.
+    let want = 0;
+    const open = eyes ? undefined : outward?.(cat.x, cat.z, cat.y);
+    if (open !== undefined) {
+      const off = follow + lookX - open,
+        turned = Math.atan2(Math.sin(off), Math.cos(off));
+      want = Math.sign(turned || 1) * Math.max(0, 1.75 - Math.abs(turned));
+    }
+    aside = eyes ? 0 : T.MathUtils.damp(aside, want, 5, dt);
+    const a = follow + lookX + aside,
       s = Math.sin(a),
       c = -Math.cos(a);
     model.hideHead(eyes);
@@ -172,18 +182,18 @@ export function prowl(
       return;
     }
     // Rise over a car or come closer rather than look through something.
-    const want = 1.35 + Math.abs(cat.speed) * 0.075,
+    const back = 1.35 + Math.abs(cat.speed) * 0.075,
       eyeY = Math.max(aimY, cat.y - 0.25) + 0.27;
     const clear = (up: number) => {
-      for (let k = 0.3; k <= want + 0.15; k += 0.1) {
+      for (let k = 0.3; k <= back + 0.15; k += 0.1) {
         const flat = k * Math.cos(up);
         if (
-          ground(cat.x - s * flat, cat.z - c * flat) >
+          ground(cat.x - s * flat, cat.z - c * flat, eyeY) >
           eyeY + k * Math.sin(up) - 0.08
         )
           return Math.max(0.42, k - 0.16);
       }
-      return want;
+      return back;
     };
     const level = 0.3 - lookY * 0.9;
     let up = level,
