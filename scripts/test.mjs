@@ -477,6 +477,36 @@ test("Kedinin yere basan patisi kaymaz", async () => {
   assert.ok(Math.abs(0.1 * Math.sin(a) + 0.1 * Math.sin(b) - 0.05) < 1e-9);
   assert.ok(Math.abs(0.1 * Math.cos(a) + 0.1 * Math.cos(b) - 0.15) < 1e-9);
 });
+test("Elektrik telleri sokağın üstünden geçer, evlerin içinden geçmez", async () => {
+  const { cables, hang, CLEAR, STOREY } = await import("../src/cables.mjs");
+  const { heightAt } = await import("../src/terrain.mjs");
+  const all = cables(city);
+  assert.deepEqual(all, cables(city));
+  assert.ok(all.length > 1000 && all.length < 6000, String(all.length));
+  const inside = (p, x, z) => {
+    let odd = false;
+    p.forEach(([a, b], i) => {
+      const [c, d] = p[(i + 1) % p.length];
+      if (b > z !== d > z && x < ((c - a) * (z - b)) / (d - b) + a) odd = !odd;
+    });
+    return odd;
+  };
+  for (const c of all) {
+    const l = Math.hypot(c.b[0] - c.a[0], c.b[2] - c.a[2]);
+    assert.ok(l > 2.4 && l < 46.5, String(l));
+    for (let u = 0.1; u < 0.95; u += 0.1) {
+      const x = c.a[0] + (c.b[0] - c.a[0]) * u,
+        z = c.a[2] + (c.b[2] - c.a[2]) * u,
+        y = hang(c, u);
+      assert.ok(y - heightAt(city.terrain, x, z) >= CLEAR - 1e-6);
+      if (Math.min(u, 1 - u) * l < 0.5) continue;
+      const house = city.buildings.find(
+        (b) => y < b.base + b.floors * STOREY && inside(b.p, x, z),
+      );
+      assert.equal(house, undefined, `${x} ${z}`);
+    }
+  }
+});
 test("Çay içenler sandalyede oturur, bardak dudağa gider ve döner", async () => {
   const { guests, sip, RIM, SEAT } = await import("../src/tea.mjs");
   const all = guests(city);

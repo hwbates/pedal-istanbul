@@ -1,3 +1,4 @@
+import { wires } from "./wires";
 import { seamGrass } from "./understory";
 import { wallWeather } from "./patina";
 import { mineral, weathering } from "./weathering";
@@ -187,6 +188,7 @@ export async function world(
   stairs(scene, city);
   steps(scene, city);
   bunting(scene, city);
+  wires(scene, city, clock);
   labels(scene, city);
   const coast = shoreline(city, scene, sky);
   const line = trams(city, scene, sky);
