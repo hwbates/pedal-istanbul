@@ -91,15 +91,15 @@ public/balat.json içindeki slots yalnızca incelenecek açık duvarları listel
 
 Aşağıdaki cepheler Wikimedia Commons'taki açık lisanslı fotoğraflara bakılarak elle yorumlandı. Fotoğraflar oyuna girmez. Yükseklikler, süslemeler ve cephe genişlikleri tahmindir. Fotoğrafta görünmeyen katlar da tahminle tamamlandı.
 
-| Bina | Dayanak | Not |
-| --- | --- | --- |
-| Tahta Minare Camii ve Halil Ağa Çeşmesi | 2015, 2025 ve 2026 fotoğrafları, OSM adı | Minare yüksekliği orantıdan |
-| Tahta Minare Hamamı sokak cephesi | 11 Nisan tarihli bir fotoğraf, OSM adı | Arkadaki kubbeli kısım fotoğraflanmamış, tahmindir |
-| Vodina’daki fırın sırası | Fırının önünden bir fotoğraf | OSM'deki fırın noktasıyla doğrulandı |
-| Vodina 14, Akçin Sokağı köşesi | 2021 fotoğrafı, kapı numarası | Fotoğraftaki tabela değişmiş olabilir |
-| Çınarlı kesimdeki bitişik cepheler ve karşı köşe | Çınarlı sokak fotoğrafı | Fotoğraf eskidir, bugünkü renkler farklı olabilir |
-| Uzun taş duvarın karşısındaki sıra evler | 2015 fotoğrafı | Eşleşme konumdan çıkarıldı |
-| Taş kabartmalı cephe | 2024 fotoğrafı, OSM adı | Taş kabartmalar sadeleştirildi |
+| Bina                                             | Dayanak                                  | Not                                                |
+| ------------------------------------------------ | ---------------------------------------- | -------------------------------------------------- |
+| Tahta Minare Camii ve Halil Ağa Çeşmesi          | 2015, 2025 ve 2026 fotoğrafları, OSM adı | Minare yüksekliği orantıdan                        |
+| Tahta Minare Hamamı sokak cephesi                | 11 Nisan tarihli bir fotoğraf, OSM adı   | Arkadaki kubbeli kısım fotoğraflanmamış, tahmindir |
+| Vodina’daki fırın sırası                         | Fırının önünden bir fotoğraf             | OSM'deki fırın noktasıyla doğrulandı               |
+| Vodina 14, Akçin Sokağı köşesi                   | 2021 fotoğrafı, kapı numarası            | Fotoğraftaki tabela değişmiş olabilir              |
+| Çınarlı kesimdeki bitişik cepheler ve karşı köşe | Çınarlı sokak fotoğrafı                  | Fotoğraf eskidir, bugünkü renkler farklı olabilir  |
+| Uzun taş duvarın karşısındaki sıra evler         | 2015 fotoğrafı                           | Eşleşme konumdan çıkarıldı                         |
+| Taş kabartmalı cephe                             | 2024 fotoğrafı, OSM adı                  | Taş kabartmalar sadeleştirildi                     |
 
 Caddenin kalan binaları genel üreticiden gelir. Sıralar ve evler `data/houses.json` içindedir. `shops` dükkân cephesini, `plates` tabelayı, `gallery` boydan ahşap balkonu, `round` yuvarlak pencereyi açar. Cami, çeşme, hamam ve köşe bina `src/vodina.ts` içinde çizilir. Bu dosya cami ile köşe binanın kenar sırasına dayanır, OSM yenilenince ilgili test uyarır.
 
@@ -157,6 +157,18 @@ Malzeme tanımları `finishes` içinde doku adı, metre cinsinden tekrar aralı�
 `data/config.json` içindeki `species` kayıtlarında `fork` dallanmanın başladığı yüksekliğin ağaç boyuna oranı, `density` dal sayısı çarpanı, `warmth` ise yaprakların kehribar tonuna yaklaşma oranıdır. Her alan alt ve üst sınır içerir. `src/canopy.mjs` taç biçimini harita tohumu ve ağaç kimliğinden türetir. `npm run city` ağaç profillerini ve gün ışığı yönünü yeniden üretir. Ağaç geometrisi sürüş sırasında 48 metrelik hücreler hâlinde yüklenir.
 
 `daylight.azimuth` kuzeyden saat yönünde, `altitude` ufuktan yukarı derece cinsindendir. `direct` güneş şiddetini, `ambient` çevre ışığını ve `haze` havadaki ışık saçılımını belirler. Bunlar sabit sanat yönetimi ayarlarıdır. Yapraklar ile gidon aynı güneş gölge haritasını kullanır. Tam görüntüdeki düşük çözünürlüklü ışık saçılımını devre dışı bırakıp daha küçük bir gölge haritasıyla sürmek için adres parametrelerine `lite` eklenebilir.
+
+### Gökten ve duvarlardan seken ışık
+
+`src/relief.mjs` mahalleyi metre başına bir noktalı yükseklik haritasına çevirir. `src/bounce.ts` açılışta bu harita üzerinde ekran kartıyla ışın yürütür ve yerden 25 metreye kadar altı katmanda, her noktanın gördüğü göğü ve güneşli duvarlarla zeminden seken rengi saklar. Three.js'in her yere eşit düşen `HemisphereLight` ışığının yerini bu harita alır; ışığın kendisi yalnızca malzemelerdeki ilgili kod satırı derlensin diye sahnede kalır. Harita sabittir, sürüş sırasında yeniden hesaplanmaz. Ağaçlar haritada yoktur. Sahneye sonradan doğrudan eklenen nesneler `childadded` olayıyla aynı ışığı alır; bu yüzden bir grup sahneye, parçaları eklendikten sonra konmalıdır.
+
+`lite` sürümünde hücreler 2 yerine 3 metredir ve ışığın geliş yönü okunmaz.
+
+Camlar (`src/glazing.ts`) aynı yükseklik haritasında tek bir yansıma ışını izler: karşıda bina varsa onun boyası, yoksa gökyüzü görünür. Yansıyan pencereler temsilidir. İnsanlar, araçlar ve ağaçlar camda görünmez.
+
+Pozlama, sürücünün önündeki 24 metrenin aydınlığına göre bir iki saniyede ayarlanır (`exposure`). Tam görüntüde renk eğrisi son geçişte, `lite` sürümünde malzemelerin içinde uygulanır; formül ortaktır (`streetTone`, `src/light.ts`).
+
+Temas gölgesinde komşu 4×4 piksel farklı yönlere bakar ve son geçiş tam bu bloğun ortalamasını alır. Blok boyu ile bakış deseni birlikte değiştirilmelidir, yoksa duvarlarda tarama izi görünür.
 
 ### Ağaç altı ve rüzgâr
 

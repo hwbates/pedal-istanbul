@@ -1,5 +1,31 @@
 import * as T from "three";
 
+// Bright walls roll off gently instead of clipping to white, and a slight
+// S-curve gives the shade its depth. Colours keep their hue.
+const tone = `
+ vec3 streetTone(vec3 c){
+ c*=toneMappingExposure;
+ float luma=dot(c,vec3(.2126,.7152,.0722));
+ c=max(vec3(0.),mix(vec3(luma),c,1.06));
+ c=pow(c,vec3(1.08));
+ float peak=max(c.r,max(c.g,c.b));
+ if(peak>.62){
+ float to=.62+.38*(1.-exp(-(peak-.62)/.38));
+ c=mix(c*to/peak,vec3(to),1.-1./(.22*(peak-to)+1.));
+ }
+ return c;
+ }`;
+
+/** The light version draws straight to the screen, so it bends its colours in the materials. */
+export function directTone(renderer: T.WebGLRenderer) {
+  T.ShaderChunk.tonemapping_pars_fragment =
+    T.ShaderChunk.tonemapping_pars_fragment.replace(
+      "vec3 CustomToneMapping( vec3 color ) { return color; }",
+      tone + "\nvec3 CustomToneMapping(vec3 color){return streetTone(color);}",
+    );
+  renderer.toneMapping = T.CustomToneMapping;
+}
+
 // Reconstruct view-space positions from the world depth buffer. The cockpit
 // is rendered afterwards so its near plane never occludes the street.
 export function streetLight(
@@ -13,7 +39,17 @@ export function streetLight(
   const target = new T.WebGLRenderTarget(1, 1, {
     depthTexture: depth,
     samples: Math.min(4, renderer.capabilities.maxSamples),
-    colorSpace: T.SRGBColorSpace,
+    // Linear light with headroom, so that sunlit walls keep their colour until
+    // the tone curve at the very end.
+    type: T.HalfFloatType,
+  });
+  // Red is the shade, green the distance that the blur needs to keep edges.
+  const contact = new T.WebGLRenderTarget(1, 1, {
+    depthBuffer: false,
+    format: T.RGFormat,
+    type: T.HalfFloatType,
+    magFilter: T.NearestFilter,
+    minFilter: T.NearestFilter,
   });
   const viewport = new T.Vector2();
   const screen = new T.Scene(),
@@ -61,60 +97,94 @@ export function streetLight(
       gl_FragColor=vec4(lit/16.*lengthM*density*phase*4.,lengthM/23.,0.,1.);
     }`,
   });
-  const shader = new T.ShaderMaterial({
-    depthWrite: false,
-    depthTest: false,
-    uniforms: {
-      picture: { value: target.texture },
-      airMap: { value: air.texture },
-      depthMap: { value: depth },
-      resolution: { value: viewport },
-      inverseProjection: { value: camera.projectionMatrixInverse },
-    },
-    vertexShader: `varying vec2 tex;
- void main(){tex=uv;gl_Position=vec4(position.xy,0.,1.);}`,
-    fragmentShader: `varying vec2 tex;
- uniform sampler2D picture,depthMap,airMap;
+  const place = `
+ uniform sampler2D depthMap;
  uniform mat4 inverseProjection;
- uniform vec2 resolution;
  vec3 positionAt(vec2 p){
  float z=texture2D(depthMap,p).r;
  vec4 transformed=inverseProjection*vec4(vec3(p,z)*2.-1.,1.);
  return transformed.xyz/transformed.w;
- }
+ }`;
+  // Each pixel of a 4 x 4 block looks in its own direction. The final pass
+  // averages exactly one block, which leaves no pattern behind.
+  const crevices = new T.ShaderMaterial({
+    depthWrite: false,
+    depthTest: false,
+    uniforms: {
+      depthMap: { value: depth },
+      resolution: { value: viewport },
+      inverseProjection: { value: camera.projectionMatrixInverse },
+    },
+    vertexShader: quadVertex,
+    fragmentShader: `varying vec2 tex;
+ uniform vec2 resolution;
+ ${place}
  vec3 shorter(vec3 a,vec3 b){return dot(a,a)<dot(b,b)?a:b;}
- float contact(vec3 p){
+ void main(){
+ vec3 p=positionAt(tex);
+ gl_FragColor=vec4(0.,p.z,0.,1.);
+ if(-p.z>42.)return;
  vec2 pixel=1./resolution;
  vec3 dx=shorter(positionAt(tex+vec2(pixel.x,0))-p,p-positionAt(tex-vec2(pixel.x,0)));
  vec3 dy=shorter(positionAt(tex+vec2(0,pixel.y))-p,p-positionAt(tex-vec2(0,pixel.y)));
  vec3 n=normalize(cross(dx,dy));
  float sum=0.;
  float radius=clamp(.41*resolution.y/-p.z,4.,58.);
- float theta=6.2831853*fract(dot(floor(gl_FragCoord.xy),vec2(.25,.625)));
+ vec2 spot=mod(floor(gl_FragCoord.xy),4.);
+ float turn=mod(spot.x*5.+spot.y*4.+floor(spot.y*.5)*2.+floor(spot.x*.5)*3.,16.)/16.;
+ float theta=6.2831853*turn;
  vec2 ray=vec2(cos(theta),sin(theta));
  for(int j=0;j<12;j++){
- float f=(float(j)+1.)/12.;
+ float f=(float(j)+.35+turn)/12.;
  vec2 offset=round(ray*(1.6+radius*f*f))*pixel;
  vec3 delta=positionAt(tex+offset)-p;
  float d=max(.0001,length(delta));
  sum+=max(0.,dot(n,delta)/d-.09)*(1.-smoothstep(.05,.83,d));
  ray=mat2(-.73737,.67549,-.67549,-.73737)*ray;
  }
- return min(.54,sum*.185)*(1.-smoothstep(13.,42.,-p.z));
+ gl_FragColor.r=min(.6,sum*.2)*(1.-smoothstep(13.,42.,-p.z));
+ }`,
+  });
+  const shader = new T.ShaderMaterial({
+    depthWrite: false,
+    depthTest: false,
+    uniforms: {
+      picture: { value: target.texture },
+      airMap: { value: air.texture },
+      contactMap: { value: contact.texture },
+      depthMap: { value: depth },
+      resolution: { value: viewport },
+      inverseProjection: { value: camera.projectionMatrixInverse },
+      toneMappingExposure: { value: 1 },
+    },
+    vertexShader: quadVertex,
+    fragmentShader: `varying vec2 tex;
+ uniform sampler2D picture,airMap,contactMap;
+ uniform vec2 resolution;
+ uniform float toneMappingExposure;
+ ${place}
+ ${tone}
+ float crevice(float z){
+ float sum=0.,weight=0.;
+ for(int i=0;i<16;i++){
+ ivec2 at=clamp(ivec2(gl_FragCoord.xy)+ivec2(i%4,i/4)-1,ivec2(0),ivec2(resolution)-1);
+ vec2 near=texelFetch(contactMap,at,0).rg;
+ float w=1./(.05+abs(near.g-z)/max(.2,-z*.02));
+ sum+=w*near.r;
+ weight+=w;
+ }
+ return sum/weight;
  }
  void main(){
  vec3 p=positionAt(tex);
  vec3 rgb=texture2D(picture,tex).rgb;
- if(-p.z<42.)rgb*=1.-contact(p);
+ if(-p.z<42.)rgb*=1.-crevice(p.z);
  vec2 mist=texture2D(airMap,tex).rg;
  float visibility=1.-smoothstep(.035,.21,abs(mist.g-min(length(p)/23.,1.)));
- rgb+=mist.r*.25*visibility*vec3(1.,.817,.52);
- float luma=dot(rgb,vec3(.2126,.7152,.0722));
- rgb=mix(vec3(luma),rgb,.9);
- rgb=pow(max(rgb,vec3(.0)),vec3(1.052))*1.04+vec3(.003,.004,.006);
+ rgb+=mist.r*.2*visibility*vec3(1.,.817,.52);
  vec2 v=tex-.5;
- rgb*=1.-.32*dot(v,v);
- gl_FragColor=vec4(rgb,1.);
+ rgb*=1.-.26*dot(v,v);
+ gl_FragColor=vec4(streetTone(rgb),1.);
  #include <colorspace_fragment>
  }`,
   });
@@ -126,6 +196,7 @@ export function streetLight(
   return (scene: T.Scene) => {
     renderer.getDrawingBufferSize(viewport);
     target.setSize(viewport.x, viewport.y);
+    contact.setSize(viewport.x, viewport.y);
     renderer.setRenderTarget(target);
     renderer.render(scene, camera);
     air.setSize(Math.ceil(viewport.x / 3), Math.ceil(viewport.y / 3));
@@ -137,7 +208,11 @@ export function streetLight(
     renderer.setRenderTarget(air);
     quad.material = shafts;
     renderer.render(screen, ortho);
+    quad.material = crevices;
+    renderer.setRenderTarget(contact);
+    renderer.render(screen, ortho);
     quad.material = shader;
+    shader.uniforms.toneMappingExposure.value = renderer.toneMappingExposure;
     renderer.setRenderTarget(null);
     renderer.render(screen, ortho);
   };

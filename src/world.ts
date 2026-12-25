@@ -27,6 +27,8 @@ import earcut from "earcut";
 import * as T from "three";
 import { Batch } from "./batch";
 import { architecture } from "./buildings";
+import type { Bounce } from "./bounce";
+import { glazing } from "./glazing";
 import { masonry } from "./materials";
 type V = [number, number, number];
 
@@ -155,7 +157,12 @@ export type City = {
     shape: string;
   }[];
 };
-export async function world(city: City, scene: T.Scene, sky: T.Texture) {
+export async function world(
+  city: City,
+  scene: T.Scene,
+  sky: T.Texture,
+  glow: Bounce,
+) {
   const { shadow, material } = contact(scene, city);
   streetFurniture(city, scene);
   posts(scene, city);
@@ -179,7 +186,7 @@ export async function world(city: City, scene: T.Scene, sky: T.Texture) {
   boundaryWalls(scene, city, leaves, patina);
   const showCats = streetCats(city, scene, pets, traffic.active, shadow);
   const [update, stone, asphalt, grass, path] = await Promise.all([
-    architecture(city, scene, leaves, patina),
+    architecture(city, scene, leaves, patina, glazing(glow, sky)),
     masonry("cobblestone_floor_01", 2.12, 0.88),
     masonry("asphalt_02", 4.5, 0.5),
     masonry("aerial_grass_rock", 7, 0.63),

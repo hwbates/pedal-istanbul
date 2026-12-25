@@ -5,7 +5,8 @@ import { yards } from "./landmarks";
 import { stairEdges } from "./houses";
 import { stepEdges } from "./steps";
 import { fountainEdges } from "./vodina";
-import { riderLight, streetLight } from "./light";
+import { bounce } from "./bounce";
+import { directTone, riderLight, streetLight } from "./light";
 import { grade, heightAt, advance } from "./terrain.mjs";
 import { blocked } from "./math.mjs";
 import { HDRLoader } from "three/addons/loaders/HDRLoader.js";
@@ -52,7 +53,7 @@ function resize() {
 resize();
 window.onresize = resize;
 scene.background = new T.Color("#89cef2");
-scene.fog = new T.FogExp2("#e4e6eb", 0.0092);
+scene.fog = new T.FogExp2("#c6d6e8", 0.0056);
 scene.add(new T.HemisphereLight(0xdceaff, 0xdbcbc3, city.daylight.ambient));
 const sun = new T.DirectionalLight(0xffe9c8, city.daylight.direct);
 const direction = new T.Vector3().fromArray(city.daylight.direction);
@@ -60,6 +61,9 @@ const renderStreet = lite
   ? () => renderer.render(scene, cam)
   : streetLight(renderer, cam, sun, direction, city.daylight.haze);
 scene.add(sun, sun.target);
+if (lite) directTone(renderer);
+const glow = bounce(renderer, city, sun, direction, lite);
+scene.addEventListener("childadded", ({ child }) => glow.apply(child));
 const illuminateBike = riderLight(cockpit, cam, sun);
 sun.castShadow = true;
 Object.assign(sun.shadow.camera, {
@@ -89,7 +93,7 @@ renderer.shadowMap.autoUpdate = false;
 renderer.shadowMap.type = T.PCFShadowMap;
 const sky = await new HDRLoader().loadAsync("/materials/sky.hdr");
 sky.mapping = T.EquirectangularReflectionMapping;
-const { resetLife, animate, hit, update } = await world(city, scene, sky);
+const { resetLife, animate, hit, update } = await world(city, scene, sky, glow);
 scene.background = sky;
 scene.backgroundIntensity = 1.57;
 scene.backgroundRotation.y = 1.5;
@@ -388,6 +392,7 @@ document.addEventListener("visibilitychange", () => {
   last = performance.now();
   dirty = true;
 });
+let settled = false;
 function frame(now: number) {
   const held = keys.size > 0 || touch.active;
   const idle = !held && Math.abs(v) < 0.01 && Math.abs(turn) < 0.0001;
@@ -487,6 +492,13 @@ function frame(now: number) {
     lastHud = now;
   }
   cam.updateMatrixWorld(true);
+  // Eyes adapt within a second or two, faster than that would flicker.
+  const wanted = glow.exposure(x, z, angle);
+  renderer.toneMappingExposure = settled
+    ? T.MathUtils.damp(renderer.toneMappingExposure, wanted, 1.4, dt)
+    : wanted;
+  settled = true;
+  if (Math.abs(renderer.toneMappingExposure - wanted) > 0.004) dirty = true;
   renderer.autoClear = true;
   renderStreet(scene);
   illuminateBike();

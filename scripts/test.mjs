@@ -678,6 +678,44 @@ test("Güneş yönü kuzeyden saat yönünde ölçülür, ufkun altında ışık
   assert.throws(() => daylight({ ...config.daylight, altitude: -5 }));
 });
 
+import { relief, sunlit } from "../src/relief.mjs";
+test("Işık haritası bina yüksekliklerini taşır, bina gölgesi güneşin tersine düşer", () => {
+  const at = (m, x, z) => Math.floor(x - m.x0) + Math.floor(z - m.z0) * m.w;
+  const flat = {
+    box: [0, 0, 60, 60],
+    terrain: { x0: 0, z0: 0, nx: 2, nz: 2, step: 60, heights: [5, 5, 5, 5] },
+    buildings: [
+      {
+        base: 5,
+        floors: 4,
+        p: [
+          [20, 20],
+          [40, 20],
+          [40, 40],
+          [20, 40],
+        ],
+      },
+    ],
+  };
+  const m = relief(flat);
+  assert.equal(m.top[at(m, 30, 30)], 18);
+  assert.equal(m.floor[at(m, 30, 30)], 5);
+  assert.equal(m.owner[at(m, 30, 30)], 0);
+  assert.equal(m.top[at(m, 10, 10)], 5);
+  assert.equal(m.owner[at(m, 10, 10)], -1);
+  // Güneş batıdan (-x) 45 derece yükseklikte: 13 m'lik gölge doğuya uzanır.
+  const west = [-Math.SQRT1_2, Math.SQRT1_2, 0];
+  assert.equal(sunlit(m, 45, 30, west), false);
+  assert.equal(sunlit(m, 56, 30, west), true);
+  assert.equal(sunlit(m, 15, 30, west), true);
+
+  const real = relief(city);
+  assert.equal(real.top.length, real.w * real.h);
+  assert.ok(real.top.every((v, i) => Number.isFinite(v) && v >= real.floor[i]));
+  const seen = new Set(real.owner);
+  assert.ok(seen.size > city.buildings.length * 0.95);
+});
+
 test("Çalılar ve ot kümeleri yol, bina ve kaldırım dışında kalır", () => {
   const patches = city.trees.flatMap((t) => t.bed.patches);
   assert.ok(patches.some((p) => p.bush) && patches.some((p) => !p.bush));

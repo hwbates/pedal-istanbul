@@ -5,7 +5,6 @@ import type { City } from "./world";
 // Local forward is -Z. The frame sits on the road and the cranks drive the feet.
 export function companion(scene: T.Scene, terrain: City["terrain"]) {
   const root = new T.Group();
-  scene.add(root);
   root.visible = false;
   const dark = 0x202937,
     frame = 0x16bfb9,
@@ -113,6 +112,7 @@ export function companion(scene: T.Scene, terrain: City["terrain"]) {
     };
   });
   let phase = 0;
+  scene.add(root);
   return {
     root,
     move(x: number, z: number, angle: number, meters: number) {

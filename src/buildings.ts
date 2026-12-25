@@ -2,7 +2,6 @@ import type { WallWeather } from "./patina";
 import { shopRoom } from "./shopRoom";
 import { skin, fanlight } from "./recess";
 import { finishes, bayCount, shopPaints } from "./facades.mjs";
-import { glazing } from "./glazing";
 import { referenceAtlas, storefront } from "./reference";
 import {
   fallbackSign,
@@ -42,6 +41,7 @@ export async function architecture(
   scene: T.Scene,
   leaves: T.Material,
   patina: WallWeather,
+  glass: T.Material,
 ) {
   const [plaster, brick, stone, timber, aged] = await Promise.all(
     [
@@ -68,7 +68,7 @@ export async function architecture(
     shops.material,
     displays(),
     observed.material,
-    glazing(),
+    glass,
     patina(stone),
     patina(timber),
     patina(aged, 1),
