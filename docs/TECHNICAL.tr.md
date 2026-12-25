@@ -68,7 +68,7 @@ Kayıtların listesi ve kesim yerleri `src/takes.mjs` içindedir. Yeniden üretm
 node scripts/sounds.mjs <toronto-simulator klasörü>
 ```
 
-Asıl kayıtlar CC0'dır. Kesilmiş ve karıştırılmış halleri Toronto projesinden gelir, bu yüzden araçlarla aynı lisans notu onlar için de geçerlidir.
+Kayıtlar CC0'dır. Kesilmiş halleri Toronto projesinden gelir. O projenin `CREDITS.md` dosyası, lisansının seslere uygulanmadığını belirtir.
 
 ### Yerel ağda oda açmak
 

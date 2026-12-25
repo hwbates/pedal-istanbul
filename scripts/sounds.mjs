@@ -47,7 +47,7 @@ https://creativecommons.org/publicdomain/zero/1.0/
 
 They were cut and mixed by Houssam Haidar for Toronto,
 https://github.com/hhaidar/toronto-simulator, and converted to AAC for this
-game on 25 December 2026. License of Toronto: /LICENSE-TORONTO.txt
+game on 25 December 2026. Its license does not apply to the recordings.
 
 ${credits.join("\n")}
 `,
