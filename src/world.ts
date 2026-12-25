@@ -41,6 +41,7 @@ export type Road = {
 };
 import { paint } from "./progress";
 export type City = {
+  jobs: import("./orders").Job[];
   origin: P;
   walls: Wall[];
   posts: P[];
@@ -493,13 +494,20 @@ export async function world(city: City, scene: T.Scene, sky: T.Texture) {
       line.reset(x, z);
       showCats(0, 0, 0, 0, 0, true);
     },
-    animate(dt: number, x: number, z: number, v: number, angle: number) {
+    animate(
+      dt: number,
+      x: number,
+      z: number,
+      v: number,
+      angle: number,
+      delivery: import("./orders").Delivery,
+    ) {
       time += dt;
       clock.value = time;
       pets.length = 0;
       const cats = showCats(dt, x, z, v, angle);
       const cars = traffic.tick(dt, x, z, pets);
-      const walking = people(time, x, z);
+      const walking = people(time, x, z, delivery);
       const riding = line.tick(dt, x, z);
       coast.flow(time, x, z);
       return cats || riding || cars || walking || city.vegetation.wind > 0;

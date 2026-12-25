@@ -1,3 +1,4 @@
+import { cargo } from "./cargo";
 import { weave } from "./weave";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
 import * as T from "three";
@@ -5,7 +6,7 @@ import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 
 type V = [number, number, number];
 // Handlebars in metres. The stem is the steering pivot, not the camera.
-export function bicycle(cam: T.PerspectiveCamera) {
+export function bicycle(cam: T.PerspectiveCamera, capacity: number) {
   const root = new T.Group(),
     bars = new T.Group();
   cam.add(root);
@@ -443,8 +444,17 @@ export function bicycle(cam: T.PerspectiveCamera) {
   );
   screen.position.z = 0.0145;
   unit.add(screen);
+  const load = cargo(bars, capacity);
   let last = -1;
-  return (turn: number, distance: number, brake: boolean, speed: number) => {
+  return (
+    turn: number,
+    distance: number,
+    brake: boolean,
+    speed: number,
+    count: number,
+    parcel: string,
+  ) => {
+    load(count, parcel);
     const value = Math.round(Math.abs(speed) * 3.6);
     if (last !== value) {
       last = value;

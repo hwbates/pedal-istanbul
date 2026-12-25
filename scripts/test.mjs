@@ -1,3 +1,5 @@
+import { planJobs } from "./courier.mjs";
+import { arrive } from "../src/courier.mjs";
 import { tramway } from "../src/trams.mjs";
 import { onSteps } from "./steps.mjs";
 import test from "node:test";
@@ -767,4 +769,64 @@ test("Haliç iki kıyı arasında kalır; tekneler ve vapur suda", () => {
       );
       assert.ok(wet(p), "vapur karada " + p);
     }
+});
+
+test("courier recipes follow mapped streets and reject invalid stops", () => {
+  assert.deepEqual(city.jobs, planJobs(city, config.courier));
+  assert.ok(city.jobs.length >= 3);
+  const recipe = config.courier[1];
+  for (const nodes of [
+    [1, 1],
+    [0, 2, 1],
+    [0, 999],
+  ]) {
+    assert.throws(() => planJobs(city, [{ ...recipe, nodes }]));
+  }
+  const [back] = planJobs(city, [
+    { ...recipe, nodes: [...recipe.nodes].reverse() },
+  ]);
+  assert.deepEqual(back.path, [...city.jobs[1].path].reverse());
+});
+
+test("courier stops are ordered and only the last awards points, once", () => {
+  let total = 0;
+  const state = { score: 0, job: null, index: 0, elapsed: Infinity };
+  for (const job of city.jobs) {
+    assert.ok(job.meters > 0 && job.points > 0);
+    Object.assign(state, { job, index: 0 });
+    assert.equal(arrive(state, ...job.path[0]), false);
+    if (job.stops.length > 1)
+      assert.equal(arrive(state, ...job.path.at(-1)), false);
+    for (const i of job.stops) {
+      assert.equal(state.score, total);
+      assert.equal(arrive(state, ...job.path[i]), true);
+      assert.equal(arrive(state, ...job.path[i]), false);
+    }
+    total += job.points;
+    assert.equal(state.score, total);
+    assert.equal(state.job, null);
+  }
+});
+
+test("courier recipients wait on sidewalks and timed rewards include the deadline", () => {
+  for (const job of city.jobs) {
+    assert.equal(job.recipients.length, job.stops.length);
+    assert.match(job.parcel, /^#[0-9a-f]{6}$/i);
+    assert.ok(job.seconds > 0 && job.bonus > 0);
+    for (const { p } of job.recipients) {
+      assert.ok(
+        city.sidewalks.some(
+          ([outer, ...holes]) =>
+            inside(p, outer) && !holes.some((h) => inside(p, h)),
+        ),
+      );
+      assert.ok(!city.buildings.some((b) => inside(p, b.p)));
+    }
+    for (const delta of [-1, 0, 0.01]) {
+      const state = { job, index: 0, score: 0, elapsed: job.seconds + delta };
+      for (const i of job.stops) arrive(state, ...job.path[i]);
+      assert.equal(state.score, job.points + (delta <= 0 ? job.bonus : 0));
+      assert.equal(arrive(state, ...job.path.at(-1)), false);
+    }
+  }
 });

@@ -1,3 +1,5 @@
+import { together } from "./together";
+import { orders } from "./orders";
 import { shoreEdges } from "./shore";
 import { yards } from "./landmarks";
 import { stairEdges } from "./houses";
@@ -16,7 +18,7 @@ import { coarse, lite } from "./quality";
 import { touchControls } from "./touch";
 import "./style.css";
 const el = (id: string) => document.getElementById(id)!;
-const city: City = await cityData("/balat.json", 4131146);
+const city: City = await cityData("/balat.json", 4132234);
 const terrain = city.terrain;
 let pitch = 0;
 let counted = false;
@@ -29,7 +31,7 @@ const keyLight = new T.DirectionalLight(0xffefd6, 2.54);
 keyLight.position.fromArray(city.daylight.direction);
 cockpit.add(keyLight);
 
-const ride = bicycle(cam);
+const ride = bicycle(cam, Math.max(...city.jobs.map((j) => j.stops.length)));
 let dirty = true;
 function resize() {
   dirty = true;
@@ -134,7 +136,23 @@ const anchor: P = [
     Math.cos((latitude * Math.PI) / 180),
   (latitude - Number(params.get("lat"))) * 111132,
 ];
+function releaseControls() {
+  keys.clear();
+  touch.release();
+  dirty = true;
+}
+const courier = orders(
+  city.jobs,
+  (a, b) => {
+    [x, z] = a;
+    angle = Math.atan2(b[0] - x, z - b[1]);
+    startRide();
+  },
+  releaseControls,
+);
 function reset() {
+  courier.cancel();
+
   dirty = true;
 
   const a = road.p[segment],
@@ -150,6 +168,10 @@ function reset() {
     const heading = Number(params.get("heading"));
     if (Number.isFinite(heading)) angle = (heading * Math.PI) / 180;
   }
+  startRide();
+}
+function startRide() {
+  releaseControls();
   resetLife(x, z);
   pitch = Math.atan(grade(terrain, x, z, angle));
   v = d = turn = 0;
@@ -183,8 +205,17 @@ function toggle() {
 el("mapButton").onclick = el("location").onclick = toggle;
 el("reset").onclick = reset;
 window.onkeydown = (e) => {
-  if (e.ctrlKey || e.metaKey || e.altKey || e.repeat) return;
+  if (
+    pair.dialog.open ||
+    courier.board.open ||
+    e.ctrlKey ||
+    e.metaKey ||
+    e.altKey ||
+    e.repeat
+  )
+    return;
   if (e.code === "KeyH") document.body.classList.toggle("clean");
+  if (e.code === "KeyK" && !large) return courier.open();
   keys.add(e.code);
   if (e.code === "KeyM" || (e.code === "Escape" && large)) toggle();
   if (e.code === "KeyR") reset();
@@ -314,6 +345,8 @@ function hud() {
     }
     c.translate(x, z);
   }
+  courier.draw(c, x, z, angle, s);
+  pair.draw(c, x, z, s);
   c.rotate(angle);
   c.fillStyle = "#ec5627";
   c.strokeStyle = "white";
@@ -358,14 +391,22 @@ document.addEventListener("visibilitychange", () => {
 function frame(now: number) {
   const held = keys.size > 0 || touch.active;
   const idle = !held && Math.abs(v) < 0.01 && Math.abs(turn) < 0.0001;
-  if (document.hidden || (!dirty && idle && now - last < 40)) {
+  if (pair.dialog.open || courier.board.open || document.hidden) last = now;
+  if (
+    pair.dialog.open ||
+    courier.board.open ||
+    document.hidden ||
+    (!dirty && idle && now - last < 40)
+  ) {
     requestAnimationFrame(frame);
     return;
   }
-  const dt = Math.min(0.1, (now - last) / 1000);
+  const elapsed = (now - last) / 1000;
+  const dt = Math.min(0.1, elapsed);
   last = now;
-  const moving = !large && animate(dt, x, z, v, angle);
-  if (!dirty && !moving && (large || idle)) {
+  if (pair.update(dt)) dirty = true;
+  const moving = !large && animate(dt, x, z, v, angle, courier.delivery);
+  if (!dirty && !moving && (large || (idle && !courier.count))) {
     requestAnimationFrame(frame);
     return;
   }
@@ -398,6 +439,7 @@ function frame(now: number) {
       [x, z] = p;
       d += (Math.hypot(1, slope) * Math.abs(v) * dt) / n;
     }
+    if (courier.tick(x, z, elapsed, d)) dirty = true;
     if (d > 4) el("hint").style.opacity = "0";
     // One anonymous count per visit, once the player has pedalled off.
     if (!counted && pedal && d > 4) {
@@ -411,7 +453,14 @@ function frame(now: number) {
   const elevation = heightAt(terrain, x, z);
   cam.position.set(x, elevation + 1.66 + Math.sin(d * 2) * 0.012, z);
   cam.rotation.set(pitch - 0.108, -angle, -turn * v * 0.009, "YXZ");
-  ride(turn, d, !!brake, v);
+  ride(
+    turn,
+    d,
+    !!brake,
+    v,
+    courier.count,
+    courier.delivery.job?.parcel ?? "#fff",
+  );
   if (
     sun.target.position.distanceTo(cam.position) > 8 ||
     !renderer.info.render.frame
@@ -451,5 +500,25 @@ if (!canRide(road.p[segment])) {
   segment = 1;
 }
 reset();
+const pair = together(
+  scene,
+  city,
+  () => [x, z, angle, v],
+  ([u, w, yaw]) => {
+    for (const offset of [-4, 4, -2, 2, 0]) {
+      const point: P = [u + offset * Math.sin(yaw), w - offset * Math.cos(yaw)];
+      if (!canRide(point)) continue;
+      courier.cancel();
+      [x, z] = point;
+      angle = yaw;
+      startRide();
+      break;
+    }
+  },
+  () => {
+    dirty = true;
+  },
+);
+pair.dialog.addEventListener("close", releaseControls);
 frame(performance.now());
 el("load").remove();

@@ -112,26 +112,56 @@ export function pedestrians(
     mesh.setMatrixAt(mesh.count, local);
     mesh.setColorAt(mesh.count++, color.set(tint));
   }
-  return (time: number, X: number, Z: number) => {
+  return (
+    time: number,
+    X: number,
+    Z: number,
+    delivery: import("./orders").Delivery,
+  ) => {
     for (const m of all) m.count = 0;
-    for (const route of city.walks) {
-      const [a, b] = route.p;
-      if (
-        X < Math.min(a[0], b[0]) - 64 ||
-        X > Math.max(a[0], b[0]) + 64 ||
-        Z < Math.min(a[1], b[1]) - 64 ||
-        Z > Math.max(a[1], b[1]) + 64
-      )
-        continue;
-      const { x, z, angle, stride, weight } = walker(route, time);
+    const job = delivery.job;
+    const n = job?.recipients.length ?? 0;
+    for (let k = 0; k < n + city.walks.length; k++) {
+      const receiver = job?.recipients[k];
+      const current = receiver && k === delivery.index;
+      const served = receiver && k < delivery.index;
+      const route = city.walks[k - n];
+      let motion: ReturnType<typeof walker>;
+      if (receiver) {
+        const [x, z] = receiver.p;
+        motion = {
+          x,
+          z,
+          angle: Math.atan2(X - x, Z - z),
+          stride: 0,
+          weight: 0,
+        };
+      } else {
+        const [a, b] = route.p;
+        if (
+          X < Math.min(a[0], b[0]) - 64 ||
+          X > Math.max(a[0], b[0]) + 64 ||
+          Z < Math.min(a[1], b[1]) - 64 ||
+          Z > Math.max(a[1], b[1]) + 64
+        )
+          continue;
+        motion = walker(route, time);
+        if (
+          job?.recipients.some(
+            ({ p }) => Math.hypot(p[0] - motion.x, p[1] - motion.z) < 0.68,
+          )
+        )
+          continue;
+      }
+      const { x, z, angle, stride, weight } = motion;
       const dist = (x - X) ** 2 + (z - Z) ** 2;
       if (dist > 64 ** 2 || shadows.count >= 160) continue;
-      const i = route.style,
+      const i = receiver?.style ?? route.style,
         coat = coats[i],
         pants = trousers[i % 4],
         face = skin[(i * 3) % 4],
         cap = hair[i % 5];
-      const size = 0.92 + route.phase * 0.15;
+      const size = receiver ? 1 : 0.92 + route.phase * 0.15;
       const wave = Math.sin(stride) * weight;
       const y = heightAt(city.terrain, x, z) + 0.154;
       shadows.setMatrixAt(
@@ -143,6 +173,15 @@ export function pedestrians(
         .scale(scale.setScalar(size))
         .setPosition(x, y, z);
 
+      if (current) {
+        const y = 2.14 + 0.065 * Math.sin(time * 3);
+        part(boxes, "#ffb72e", 0, y, 0, 0.31, 0.26, 0.23);
+        part(boxes, "#fff3c9", 0, y, 0, 0.065, 0.27, 0.24);
+      }
+      if (served && job) {
+        part(boxes, job.parcel, 0, 1.17, 0.29, 0.39, 0.29, 0.275);
+        part(boxes, "#fff1c9", 0, 1.17, 0.29, 0.062, 0.297, 0.284);
+      }
       const bob = 0.026 * (1 - wave * wave) * weight;
       const long = i % 4 === 1;
       part(jacket, coat, 0, 1.16 + bob, 0, 0.41, 0.614, 0.27, 0.045);
@@ -281,6 +320,48 @@ export function pedestrians(
           0.033,
           0.258,
         );
+        if (served) {
+          part(limb, coat, side * 0.218, 1.23, 0.06, 0.12, 0.36, 0.14, -0.45);
+          part(
+            limb,
+            coat,
+            side * 0.203,
+            1.075,
+            0.208,
+            0.107,
+            0.31,
+            0.12,
+            -1.55,
+          );
+          part(spheres, face, side * 0.166, 1.08, 0.361, 0.106, 0.118, 0.122);
+          continue;
+        }
+        if (current && side === 1) {
+          const tilt = 0.38 * Math.sin(time * 5);
+          part(limb, coat, 0.222, 1.36, 0.136, 0.136, 0.35, 0.14, -1.57);
+          part(
+            limb,
+            coat,
+            0.222,
+            1.49,
+            0.28 + 0.135 * Math.sin(tilt),
+            0.116,
+            0.329,
+            0.117,
+            tilt,
+          );
+          part(
+            spheres,
+            face,
+            0.222,
+            1.36 + 0.31 * Math.cos(tilt),
+            0.28 + 0.31 * Math.sin(tilt),
+            0.113,
+            0.17,
+            0.103,
+          );
+          continue;
+        }
         const arm = -swing * 0.83 - 0.09;
         const elbow = 0.292 * Math.cos(arm),
           tip = -0.292 * Math.sin(arm);
@@ -317,7 +398,7 @@ export function pedestrians(
           0.142,
           0.107,
         );
-        if (side === 1 && i % 3 === 2) {
+        if (!receiver && side === 1 && i % 3 === 2) {
           part(boxes, "#a17a51", 0.293, 0.731 + bob, hand, 0.03, 0.211, 0.133);
           part(boxes, "#d6ac76", 0.301, 0.534 + bob, hand, 0.151, 0.297, 0.306);
         }

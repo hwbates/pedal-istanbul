@@ -1,3 +1,4 @@
+import { planJobs } from "./courier.mjs";
 import { onSteps, planSteps, stepWalls } from "./steps.mjs";
 import { publicExtract } from "./osm-cache.mjs";
 import { understory } from "./understory.mjs";
@@ -548,6 +549,7 @@ city.walks = city.walks.filter(
       ),
     ),
 );
+city.jobs = planJobs(city, config.courier);
 if (refreshOSM) writeFileSync(file, gzipSync(xml));
 writeFileSync(
   process.env.CITY_OUTPUT || "public/balat.json",

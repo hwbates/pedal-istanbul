@@ -169,3 +169,23 @@ Malzeme tanımları `finishes` içinde doku adı, metre cinsinden tekrar aralı�
 ### Duvar dipleri
 
 `src/patina.ts` cephe ve taş duvar malzemelerine yerel arazi yüksekliğine bağlı nem ve yosun ekler. Düşey yağmur izleri yüzey yönü ve gürültü dokusundan hesaplanır. Dökülme yalnızca kireç sıva ve eski sıvada etkinleşir. Etkiler görsel tahmindir. `src/understory.ts` kaldırım sınırlarına kısa ot kümeleri yerleştirir. Geometrileri yakındaki hücrelerde üretilir. Otların yoğunluğu `vegetation.tufts`, hareketi `vegetation.wind` ile ayarlanır.
+
+## Kurye görevleri
+
+`data/config.json` içindeki `courier` listesine bir rota ekle. Örneğin `{"title":"Sabah simidi","road":95033317,"nodes":[1,2]}` Vodina Caddesi'ndeki yolun ikinci noktasından üçüncüsüne gider. `road` OSM yol kimliğidir. `nodes` üretilen yolun `p` dizisindeki sıfır tabanlı indislerdir. İlk indis paket alımını, sonraki indisler teslimatları gösterir. Aynı yol üzerinde artan veya azalan sırayla en az 15 metre aralıklı duraklar seç.
+
+`npm run city` çalışınca `scripts/courier.mjs` yol çizgisini, durakları, uzunluğu ve ödülü `public/balat.json` içindeki `jobs` alanına yazar. `deliveries` depo önlerini boş tutmak için kullanılır. Görev başına her teslimat 50 puan getirir. Metre cinsinden yol uzunluğunun 20'ye ve toplam tırmanışın 2'ye bölümünü topla, en yakın tam sayıya yuvarla ve 10 ile çarp. Bu bonusu teslimat puanlarına ekle.
+
+Oyuncu her hedefe sırayla 6 metre yaklaşınca teslimat gerçekleşir. Puanın tamamı son durakta verilir. Üretici harita sınırını, suyu ve bazı engelleri denetler. Yeni bir rotayı ekledikten veya OSM verisini güncelledikten sonra sürerek geçişi doğrula.
+
+Her rota için `parcel` alanında paket rengini ver (örneğin `#d99040`). Üretici her durakta yolun iki yanındaki kaldırımları tarar. Bina, su, park etmiş araç ve sokak mobilyalarından uzak bir alıcı konumu bulamazsa rota üretimini hata ile durdurur. Sepette durak başına bir paket görünür. Sıradaki alıcı el sallar ve oyuncu teslim bölgesine girince paketi tutar.
+
+Bonus süresi saniye cinsinden `ceil(4 + metre / 5 + tırmanış * 0.8 + 2 * durak)` olarak üretilir. İlk hareketle başlayan sayaç büyük haritada, görev menüsünde ve sekme gizliyken durur. Süre içinde biten rota durak başına 25 ek puan kazandırır. Geç kalmak temel puanı etkilemez.
+
+## İki kişilik sürüş
+
+`npm run build && npm start` komutu derlenmiş oyunu ve `/ride` WebSocket sunucusunu aynı Node sürecinde çalıştırır. Portu `PORT` belirler, varsayılan değer 3000. Dış erişimde HTTPS kullan ve ters vekilin `/ride` için WebSocket yükseltme isteğini ilettiğini doğrula. Tek süreç yeterlidir. Birden fazla süreç odaları kendiliğinden paylaşmaz.
+
+Statik siteyi ayrı tutacaksan derleme sırasında örneğin `VITE_RIDE_URL=wss://ride.example.org/ride` tanımla. Node hizmetinde `RIDE_ORIGIN=https://oyun.example.org` ile izin verilen siteyi belirt. Oyun ve WebSocket hizmetinin aynı sürümünü kullan.
+
+Davet kodu URL'nin `#oda=` bölümünde taşınır. İlk WebSocket iletisi kodu, sonraki iletiler oyun içi x, z, yön ve hızı taşır. Bağlantıyı alan herkes boş bir koltuğa oturabilir. Odayı yalnızca arkadaşınla paylaş. Son oyuncu ayrılınca oda bellekte silinir. Aynı bağlantı tekrar açılırsa oda yeniden kurulur. Trafik, yayalar, görevler ve skorlar istemcide çalışır. Bisikletliler birbirini engellemez.

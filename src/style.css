@@ -565,3 +565,247 @@ body:not(.large) #location {
   margin: 14px auto 0;
   accent-color: #d35b38;
 }
+#jobs,
+.touch nav #jobs {
+  display: flex;
+  gap: 6px;
+  padding: 0 13px;
+  width: auto;
+  border-radius: 24px;
+  font: bold 13px system-ui;
+  background: #14383bef;
+}
+#jobs svg,
+#points,
+#total,
+#bearing {
+  color: #ffc467;
+}
+#orders {
+  width: min(400px, 94vw);
+  border: none;
+  border-radius: 22px;
+  padding: 22px;
+  background: #f9f5e9;
+  color: #153e40;
+}
+#orders::backdrop {
+  background: #0b202988;
+  backdrop-filter: blur(4px);
+}
+#orderTitle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 21px;
+}
+#total {
+  background: #153e40;
+  border-radius: 22px;
+  font-size: 14px;
+  padding: 6px 12px;
+}
+#orders p {
+  font-size: 14px;
+  line-height: 1.45;
+  font-weight: 500;
+}
+#orders button {
+  width: 100%;
+  height: auto;
+  border-radius: 13px;
+  padding: 12px;
+  font: 600 14px system-ui;
+  margin-top: 8px;
+}
+#routes button {
+  grid-template-columns: 1fr auto;
+  justify-items: start;
+  background: white;
+  color: #14383b;
+  text-align: left;
+}
+#routes button:hover,
+#routes button:focus-visible {
+  background: #ffe1a3;
+}
+#routes span + span {
+  grid-row: 2;
+  font-size: 12px;
+  font-weight: 500;
+  margin-top: 3px;
+}
+#routes strong {
+  grid-column: 2;
+  grid-row: 1/3;
+  font-size: 17px;
+  color: #00756a;
+}
+#orders #resume {
+  background: #14383b;
+}
+#orders #cancelOrder {
+  background: #f6ded3;
+  color: #963f27;
+}
+#orders [hidden],
+.large #jobs,
+.large #orderStatus,
+.clean #orderStatus,
+.delivering #hint,
+body:has(#orderStatus:not([hidden])) #hint {
+  display: none;
+}
+#orderStatus:not([hidden]) {
+  position: fixed;
+  left: 50%;
+  transform: translateX(-50%);
+  top: 78px;
+  padding: 9px 15px;
+  background: #14383bf5;
+  border-radius: 28px;
+  color: white;
+  font-size: 13px;
+  white-space: nowrap;
+  pointer-events: none;
+}
+#bearing {
+  display: inline-block;
+  margin-right: 9px;
+  font: bold 20px system-ui;
+  vertical-align: middle;
+}
+@media (max-width: 660px) {
+  #jobs span:first-of-type {
+    display: none;
+  }
+  .touch #orderStatus:not([hidden]) {
+    top: calc(168px + env(safe-area-inset-top));
+  }
+}
+@media (max-width: 400px) {
+  header svg {
+    display: none;
+  }
+  header {
+    font-size: 15px;
+  }
+  #jobs,
+  .touch nav #jobs {
+    padding: 0 8px;
+  }
+}
+#routes .bonus {
+  grid-column: 1;
+  font-size: 12px;
+  color: #00756a;
+  margin-top: 3px;
+}
+#deadline {
+  display: none;
+}
+.delivering #deadline {
+  display: block;
+  color: #ffcc75;
+  text-align: center;
+  font-size: 12px;
+}
+@media (max-width: 400px) {
+  #orderStatus:not([hidden]) {
+    font-size: 12px;
+    padding: 6px 10px;
+  }
+}
+#pairDialog {
+  width: min(390px, 94vw);
+  padding: 22px;
+  border: 0;
+  border-radius: 22px;
+  background: #f9f5e9;
+  color: #153e40;
+}
+#pairDialog::backdrop {
+  background: #0b202988;
+  backdrop-filter: blur(4px);
+}
+#pairTitle {
+  font-size: 21px;
+}
+#pairDialog p {
+  font: 500 14px/1.5 system-ui;
+}
+#pairDialog button,
+#invitation {
+  width: 100%;
+  border-radius: 13px;
+  height: auto;
+  padding: 12px;
+  font: 600 14px system-ui;
+  margin-top: 9px;
+  background: #14383b;
+  color: #fff;
+}
+#pairDialog button:hover {
+  background: #00756a;
+}
+#pairDialog #leaveRoom {
+  background: #f6ded3;
+  color: #963f27;
+}
+#pairDialog #pairClose,
+#invitation {
+  background: white;
+  color: #153e40;
+}
+#invitation {
+  border: 1px solid #a3bfb4;
+  font-size: 13px;
+}
+#pairStatus {
+  position: fixed;
+  right: 24px;
+  top: 72px;
+  border-radius: 20px;
+  height: auto;
+  width: auto;
+  padding: 8px 13px;
+  background: #064b78ed;
+  font: bold 13px system-ui;
+}
+#pairStatus[hidden],
+#pairDialog [hidden],
+.clean #pairStatus,
+.large #pairStatus,
+.large #pair {
+  display: none;
+}
+@media (max-width: 1150px) {
+  #hint {
+    top: 120px;
+  }
+}
+@media (max-width: 660px) {
+  header svg,
+  header small {
+    display: none;
+  }
+  header {
+    font-size: 15px;
+  }
+  #pairStatus {
+    top: 60px;
+    right: 12px;
+    font-size: 12px;
+  }
+  .touch #pairStatus {
+    top: calc(125px + env(safe-area-inset-top));
+  }
+}
+@media (max-width: 375px) {
+  header {
+    display: none;
+  }
+}
+.touch #pairStatus {
+  top: calc(125px + env(safe-area-inset-top));
+}

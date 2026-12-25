@@ -2,6 +2,11 @@
   "bbox": [28.941, 41.024, 28.955, 41.035],
   "origin": [28.948, 41.0295],
   "start": "Vodina Caddesi",
+  "courier": [
+    { "title": "Sabah simidi", "parcel": "#d99040", "road": 95033317, "nodes": [1, 2] },
+    { "title": "Cumbalı evlere mektup", "parcel": "#6eaca4", "road": 95039314, "nodes": [0, 3, 6] },
+    { "title": "Sahil postası", "parcel": "#bf6650", "road": 329582423, "nodes": [3, 4, 7, 9] }
+  ],
   "seed": 3401,
   "catSpacing": 46,
   "landmarks": {

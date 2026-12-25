@@ -37,6 +37,7 @@
       data-website-id="6d54ed48-d1fb-4b3d-9bb1-dfabcaca9f74"
       data-domains="pedal-istanbul-4529b9.up.flect.run"
       data-do-not-track="true"
+      data-exclude-hash="true"
     ></script>
   </head>
   <body>
@@ -60,7 +61,64 @@
       </svg>
       <div>Pedal İstanbul<small>BALAT · SERBEST SÜRÜŞ</small></div>
     </header>
+    <div id="orderStatus" hidden>
+      <span id="bearing"></span><span id="remaining"></span
+      ><span id="deadline"></span>
+    </div>
+    <dialog id="orders" aria-labelledby="orderTitle">
+      <div id="orderTitle">Kurye görevleri <span id="total"></span></div>
+      <p>
+        Bir rota seçince paketle başlangıç noktasına geçersin. Sarı noktalardan
+        sırayla geç. Süre ilk hareketle başlar. Geç kalırsan yalnızca bonusu
+        kaçırırsın.
+      </p>
+      <div id="routes"></div>
+      <button id="cancelOrder" hidden>Görevi bırak ve serbest sür</button>
+      <button id="resume">Sürüşe dön</button>
+    </dialog>
+    <button id="pairStatus" hidden></button>
+    <dialog id="pairDialog" aria-labelledby="pairTitle">
+      <div id="pairTitle">Birlikte sür</div>
+      <p id="pairIntro">
+        İki kişilik oda oluştur. Bağlantıyı açan arkadaşın yanına gelir.
+        Haritada birbirinizi mavi okla görebilirsiniz.
+      </p>
+      <button id="makeRoom">Oda oluştur</button>
+      <div id="pairInvite" hidden>
+        <p>
+          Bu özel bağlantıyı bir arkadaşına gönder. Oda açıkken oyun içindeki
+          konumun paylaşılır.
+        </p>
+        <input readonly id="invitation" aria-label="Davet bağlantısı" />
+        <button id="copyRide">Bağlantıyı kopyala</button>
+        <p id="localOnly" hidden>
+          Bu yerel bağlantı yalnızca aynı cihazda çalışır.
+        </p>
+      </div>
+      <button id="meet" hidden>Arkadaşımın yanına git</button>
+      <button id="leaveRoom" hidden>Odadan ayrıl</button>
+      <button id="pairClose">Sürüşe dön</button>
+    </dialog>
     <nav>
+      <button id="pair" title="Birlikte sür" aria-label="Birlikte sür">
+        <svg viewBox="0 0 24 24">
+          <circle cx="8" cy="8" r="3" />
+          <path
+            d="M2 20v-2a6 6 0 0 1 12 0v2M15 5a3 3 0 0 1 0 6m2 3a5 5 0 0 1 5 5v1"
+          />
+        </svg>
+      </button>
+      <button
+        id="jobs"
+        title="Kurye görevleri (K)"
+        aria-label="Kurye görevleri"
+      >
+        <svg viewBox="0 0 24 24">
+          <path
+            d="M3 7l9-5 9 5v10l-9 5-9-5zM3 7l9 5 9-5M12 12v10M7.5 4.5l9 5"
+          /></svg
+        ><span>Kurye</span><span id="points"></span>
+      </button>
       <button id="mapButton" title="Harita (M)" aria-label="Harita">
         <svg viewBox="0 0 24 24">
           <path d="m3 5 6-2 6 3 6-2v15l-6 2-6-3-6 2zM9 3v15m6-12v15" />

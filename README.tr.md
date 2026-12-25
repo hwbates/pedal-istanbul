@@ -6,6 +6,12 @@
 
 Vodina Caddesi’nde pedal çevir, önünden geçen kediye zil çal, sonra Balat’ın renkli evlerine doğru yokuşu tırman. İstersen sahile inip T5 tramvayıyla yan yana sür. Pedal İstanbul, bilgisayarda ve dokunmatik cihazlarda oynanan bir serbest sürüş prototipi. Üyelik ya da kurulum gerekmiyor.
 
+**Kurye görevleri** için sağ üstteki paket simgesine dokun veya **K** tuşuna bas. Rota seçtiğinde paketle başlangıca geçersin. Haritadaki sarı noktalardan sırayla geç. El sallayan alıcıya yaklaşınca sepetten bir paket eksilir. Süre içinde bitirirsen durak başına 25 ek puan kazanırsın. Son durakta puanın bu tarayıcıya kaydedilir ve serbest sürüş devam eder. Görevi menüden bırakabilir veya **R** ile ilk konumuna dönebilirsin.
+
+**İki kişilik sürüş** için sağ üstteki iki kişi simgesinden **Oda oluştur** seçeneğini aç. Davet bağlantısını arkadaşına gönder. Mavi ok arkadaşının konumunu gösterir. Mesafe düğmesinden yanına gidebilir ya da odadan ayrılabilirsin. Yanına gitmek etkin teslimatı iptal eder. Kurye puanları kişiseldir.
+
+Yerelde iki sekmeyle denemek için `npm run dev` yeterli. Aynı ağda iki cihaz için `npm run build` ve ardından `npm start` çalıştır. Oyunu sunucunun yerel ağ adresi ve 3000 numaralı port üzerinden açıp bağlantıyı oradan paylaş. İnternet üzerinden oynamak için [WebSocket sunucusu](docs/TECHNICAL.tr.md#iki-kişilik-sürüş) gerekir.
+
 ## Nereden başlamak istersin?
 
 | Başlangıç | Yolda neler var? |

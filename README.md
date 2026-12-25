@@ -6,6 +6,12 @@
 
 Start on Vodina Caddesi, ring the bell as a cat crosses, then take the climb towards the colourful houses of Balat. Or head down to the Golden Horn and ride beside the T5 tram. This is a free-roaming cycling prototype for desktop and touch browsers. No account or install required. The in-game interface is in Turkish.
 
+**Courier jobs** are optional. Tap the parcel icon or press **K** and choose a route to start at the pickup with the parcel. Ride through the yellow markers in order. Look for the waving recipient. Each delivery removes a parcel from the basket. Finish on time for 25 extra points per stop. The last stop saves your points in this browser and returns you to free riding. Cancel from the menu to stay where you are or press **R** to return to your original start.
+
+**Ride with a friend** by clicking the two-person icon, selecting **Oda oluştur** and sharing the invitation link. A blue arrow marks your friend on the map. Click the distance button to regroup or leave. Regrouping cancels your current delivery. Scores stay local.
+
+Use `npm run dev` for two tabs. For two devices on the same network, run `npm run build` followed by `npm start` and open the host’s LAN address on port 3000 before copying the link. Public hosting requires Node and WebSocket support at `/ride`. For separate static hosting set `VITE_RIDE_URL` to the full WSS endpoint at build time and `RIDE_ORIGIN` to the game origin on the relay.
+
 ## Pick a starting point
 
 | Ride | What to look for |
