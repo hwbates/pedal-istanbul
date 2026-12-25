@@ -1,5 +1,8 @@
 import { sound } from "./sound";
 import { prowl } from "./prowl";
+import { stroll } from "./stroll";
+import { bikes } from "./bikes";
+import { OWN, kerb, strays } from "./parked.mjs";
 import { perches } from "./perch";
 import { birds } from "./birds";
 import { coats, type Coat } from "./kitty";
@@ -109,6 +112,7 @@ const {
   roofs,
   beasts,
   riders,
+  actors,
   cars,
   shop,
   damlar,
@@ -198,8 +202,14 @@ function reset() {
   }
   startRide();
 }
+/** On the bicycle one came with; the others stand where they stood. */
 function startRide() {
   releaseControls();
+  foot = undefined;
+  paint = OWN;
+  ride.paint(paint);
+  racks.reset();
+  dress();
   if (cat) wear(cat.coat);
   resetLife(x, z);
   pitch = Math.atan(grade(terrain, x, z, angle));
@@ -211,12 +221,127 @@ const audio = sound(city, noises);
 
 // Bicycle or cat: everything else in the street stays the same.
 const place = perches(city, fixed, lots, roofs, tram.room);
+const [left, top, right, bottom] = city.box;
+const racks = bikes(
+  scene,
+  (p, q) => place.ground(p, q),
+  strays(city, (p) => canRide(p)),
+);
+/** Somebody who has got off, and the colour of the bicycle one rides. */
+let foot: ReturnType<typeof stroll> | undefined,
+  paint = OWN,
+  mine: ReturnType<typeof racks.reach>,
+  stopping = false,
+  onFoot = false;
+// The eye moves over rather than jumping when one gets on or off.
+const glide = new T.Vector3();
+let swing = 0;
 const flocks = birds(city, beasts, place.ground, cars);
 let airtime = 0;
 let cat: { coat: Coat; life: ReturnType<typeof prowl> } | undefined,
   favourite: Coat = "sarman",
   leap = false;
 const roles = el("roles") as HTMLDialogElement;
+/** Buttons and hints for whoever one is at the moment. */
+function dress() {
+  document.body.classList.toggle("cat", !!cat);
+  document.body.classList.toggle("foot", !!foot);
+  el("pedal").textContent = cat || foot ? "Koş" : "Pedal";
+  el("brake").textContent = cat ? "Zıpla" : "Fren";
+  el("bell").setAttribute("aria-label", cat ? "Miyavla" : "Zil");
+  el("hint").style.opacity = "1";
+  stopping = false;
+  dirty = true;
+}
+function walk() {
+  foot = stroll(
+    cam,
+    {
+      ground: place.ground,
+      // The door of the bookshop is for cats.
+      shut: (p, q) =>
+        bump([p, q]) || racks.touches(p, q, 0.3) || !!shop?.inside(p, q),
+      cabin: (p, q, y) => tram.room.aboard(p, q, y)?.section,
+    },
+    { x, z, angle },
+  );
+  v = turn = 0;
+  dress();
+}
+/** Remembers the eye, so that `ease` can lead it from there. */
+function keepEye(old: number) {
+  glide.copy(cam.position);
+  swing = old;
+}
+function alight() {
+  const before = cam.position.clone(),
+    spot = kerb(
+      city,
+      [x, z],
+      angle,
+      (p) => canRide(p) && !racks.hit([0, 0], p),
+    );
+  mine = { ...spot, paint };
+  racks.leave(mine);
+  const s = Math.sin(angle),
+    c = Math.cos(angle),
+    from: P = [x, z];
+  // Beside it, on whichever side there is room.
+  const h = place.ground(spot.x, spot.z);
+  for (const [u, w] of [
+    [-0.75, 0],
+    [0.75, 0],
+    [-0.75, -0.8],
+    [0.75, -0.8],
+    [0, -1.3],
+    [0, 1.3],
+    [-1.3, 0],
+    [1.3, 0],
+  ]) {
+    [x, z] = [spot.x + c * u + s * w, spot.z + s * u - c * w];
+    walk();
+    if (Math.abs(foot!.floor(x, z, h) - h) < 0.4) break;
+    [x, z] = from;
+  }
+  if (x === from[0] && z === from[1]) walk();
+  glide.copy(before);
+  swing = 0;
+  eased = 1;
+}
+let eased = 0;
+function mount() {
+  const it = racks.reach(x, z);
+  if (!it || !foot) return;
+  keepEye(angle);
+  racks.take(it);
+  if (it !== mine)
+    found(
+      "bisiklet",
+      "Başka bir bisiklet buldun",
+      "Sahibi çayını bitirene kadar sende kalsın.",
+    );
+  mine = undefined;
+  paint = it.paint;
+  ride.paint(paint);
+  foot = undefined;
+  ({ x, z, angle } = it);
+  // Its front may point either way: start in the one you look.
+  if (Math.cos(swing - angle) < 0) angle += Math.PI;
+  toRoad();
+  pitch = Math.atan(grade(terrain, x, z, angle));
+  v = turn = 0;
+  swing -= angle;
+  swing = Math.atan2(Math.sin(swing), Math.cos(swing));
+  eased = 1;
+  dress();
+}
+/** Off or on, as it may be. */
+function hop() {
+  if (cat || large) return;
+  if (foot) mount();
+  else if (Math.abs(v) > 1.2) stopping = true;
+  else alight();
+}
 const paused = () => pair.dialog.open || courier.board.open || roles.open;
 const call = () => {
   if (!cat) return audio.bell();
@@ -251,39 +376,52 @@ function wear(coat: Coat) {
     ),
   };
 }
-function become(coat?: Coat) {
+/** The nearest point where a bicycle can stand. */
+function toRoad() {
+  if (canRide([x, z])) return;
+  let best = Infinity,
+    spot: P = [x, z];
+  for (const { a, b } of segments)
+    for (let k = 0; k <= 4; k++) {
+      const p: P = [
+        a[0] + ((b[0] - a[0]) * k) / 4,
+        a[1] + ((b[1] - a[1]) * k) / 4,
+      ];
+      const far = Math.hypot(p[0] - x, p[1] - z);
+      if (far < best && canRide(p)) [best, spot] = [far, p];
+    }
+  [x, z] = spot;
+}
+function become(role: Coat | "bisiklet" | "yaya") {
   if (roles.open) roles.close();
   releaseControls();
   courier.cancel();
+  eased = 0;
   v = turn = 0;
-  if (coat) wear((favourite = coat));
-  else if (cat) {
+  if (role === "yaya") {
+    if (foot) return;
+    if (!cat) return alight();
     cat.life.dispose();
     cat = undefined;
-    if (!canRide([x, z])) {
-      // A bicycle cannot stand on a car roof: take the nearest free bit of road.
-      let best = Infinity,
-        spot: P = [x, z];
-      for (const { a, b } of segments)
-        for (let k = 0; k <= 4; k++) {
-          const p: P = [
-            a[0] + ((b[0] - a[0]) * k) / 4,
-            a[1] + ((b[1] - a[1]) * k) / 4,
-          ];
-          const far = Math.hypot(p[0] - x, p[1] - z);
-          if (far < best && canRide(p)) [best, spot] = [far, p];
-        }
-      [x, z] = spot;
-    }
+    toRoad();
+    walk();
+  } else if (role === "bisiklet") {
+    if (!cat && !foot) return;
+    cat?.life.dispose();
+    cat = foot = undefined;
+    // The bicycle one left somewhere is this one.
+    racks.reset();
+    paint = OWN;
+    ride.paint(paint);
+    toRoad();
     pitch = Math.atan(grade(terrain, x, z, angle));
+  } else {
+    if (!cat) onFoot = !!foot;
+    foot = undefined;
+    wear((favourite = role));
   }
-  document.body.classList.toggle("cat", !!cat);
-  el("pedal").textContent = cat ? "Koş" : "Pedal";
-  el("brake").textContent = cat ? "Zıpla" : "Fren";
-  el("bell").setAttribute("aria-label", cat ? "Miyavla" : "Zil");
-  el("hint").style.opacity = "1";
+  dress();
   settled = false;
-  dirty = true;
 }
 el("role").onclick = () => roles.showModal();
 el("view").onclick = () => cat?.life.swapView();
@@ -291,18 +429,21 @@ el("rolesClose").onclick = () => roles.close();
 roles.addEventListener("close", releaseControls);
 for (const button of roles.querySelectorAll<HTMLElement>("[data-role]"))
   button.onclick = () =>
-    become(coats.find((coat) => coat === button.dataset.role));
+    become(button.dataset.role as Coat | "bisiklet" | "yaya");
+el("mount").onclick = hop;
 {
   const view = renderer.domElement;
   let at: { id: number; x: number; y: number } | undefined;
   view.onpointerdown = (e) => {
-    if (!cat || at || e.button) return;
+    if (!(cat || foot) || at || e.button) return;
     at = { id: e.pointerId, x: e.clientX, y: e.clientY };
     view.setPointerCapture(e.pointerId);
   };
   view.onpointermove = (e) => {
     if (at?.id !== e.pointerId) return;
     cat?.life.drag(e.clientX - at.x, e.clientY - at.y, true);
+    foot?.drag(e.clientX - at.x, e.clientY - at.y);
+    dirty = true;
     at = { id: e.pointerId, x: e.clientX, y: e.clientY };
   };
   view.onpointerup =
@@ -329,9 +470,11 @@ window.onkeydown = (e) => {
   if (paused() || e.ctrlKey || e.metaKey || e.altKey || e.repeat) return;
   if (e.code === "KeyH") document.body.classList.toggle("clean");
   if (e.code === "KeyK" && !large && !cat) return courier.open();
-  if (e.code === "KeyC") return become(cat ? undefined : favourite);
+  if (e.code === "KeyC")
+    return become(cat ? (onFoot ? "yaya" : "bisiklet") : favourite);
+  if (e.code === "KeyF") return hop();
   if (e.code === "KeyV") return cat?.life.swapView();
-  if (e.code === "KeyE") return call();
+  if (e.code === "KeyE") return foot ? undefined : call();
   keys.add(e.code);
   if (e.code === "KeyM" || (e.code === "Escape" && large)) toggle();
   if (e.code === "KeyR") reset();
@@ -339,7 +482,7 @@ window.onkeydown = (e) => {
   if (e.code === "Space") {
     e.preventDefault();
     if (cat) leap = true;
-    else audio.bell();
+    else if (!foot) audio.bell();
   }
 };
 window.onkeyup = (e) => {
@@ -352,7 +495,6 @@ window.onblur = () => {
   dirty = true;
   v = 0;
 };
-const [left, top, right, bottom] = city.box;
 function canRide(p: P) {
   const [a, b] = p;
   if (
@@ -465,6 +607,16 @@ function hud() {
   }
   courier.draw(c, x, z, angle, s);
   pair.draw(c, x, z, s);
+  if (foot && mine) {
+    // Where one's own bicycle waits.
+    c.beginPath();
+    c.arc((mine.x - x) * s, (mine.z - z) * s, 13, 0, 7);
+    c.fillStyle = "#16a59f";
+    c.strokeStyle = "white";
+    c.lineWidth = 5;
+    c.fill();
+    c.stroke();
+  }
   c.rotate(angle);
   c.fillStyle = "#ec5627";
   c.strokeStyle = "white";
@@ -488,7 +640,7 @@ function hud() {
     }
   }
   const up = aloft(),
-    trip = cat && tram.news(x, z, cat.life.cat.y);
+    trip = tram.news(x, z, cat?.life.cat.y ?? foot?.self.y ?? -99);
   el("street").textContent = shop?.inside(x, z)
     ? "Sahaf"
     : trip
@@ -534,7 +686,8 @@ function found(id: string, title: string, line: string) {
 }
 function frame(now: number) {
   const held = keys.size > 0 || touch.active;
-  const idle = !cat && !held && Math.abs(v) < 0.01 && Math.abs(turn) < 0.0001;
+  const idle =
+    !cat && !foot && !held && Math.abs(v) < 0.01 && Math.abs(turn) < 0.0001;
   audio.hush(large || paused());
   if (paused() || document.hidden) last = now;
   if (paused() || document.hidden || (!dirty && idle && now - last < 40)) {
@@ -556,6 +709,7 @@ function frame(now: number) {
       courier.delivery,
       cat?.life.aboard,
       cat?.life.cat.y,
+      foot?.self.y,
     );
   const flying = !large && flocks.tick(dt, (airtime += dt), x, z, v);
   beasts.end();
@@ -589,12 +743,25 @@ function frame(now: number) {
       ({ x, z, angle } = self);
       v = self.speed;
       d += self.way - before;
+    } else if (foot) {
+      const { self } = foot,
+        before = self.way;
+      foot.tick(dt, {
+        steer,
+        go: !!pedal || touch.push > 0.25,
+        run: keys.has("ShiftLeft") || keys.has("ShiftRight") || touch.pedal > 0,
+        back: !!brake || touch.push < -0.5,
+      });
+      ({ x, z, angle } = self);
+      v = self.speed;
+      d += self.way - before;
+      if (tram.room.aboard(x, z, self.y)) dirty = true;
     } else {
       turn = T.MathUtils.damp(turn, steer, 10, dt);
       angle += turn * dt * 1.55;
       const slope = grade(terrain, x, z, angle);
       pitch = T.MathUtils.damp(pitch, Math.atan(slope), 7, dt);
-      v = advance(v, slope, pedal, brake, dt);
+      v = advance(v, slope, stopping ? 0 : pedal, stopping ? 1 : brake, dt);
       const n = Math.ceil((Math.abs(v) * dt) / 0.15) || 1;
       for (let i = 0; i < n; i++) {
         const p: P = [
@@ -602,7 +769,7 @@ function frame(now: number) {
           z - (Math.cos(angle) * v * dt) / n,
         ];
         if (Math.abs(v) < 0.01) break;
-        if (hit([x, z], p, angle) || !canRide(p)) {
+        if (hit([x, z], p, angle) || racks.hit([x, z], p) || !canRide(p)) {
           v = 0;
           break;
         }
@@ -610,6 +777,17 @@ function frame(now: number) {
         d += (Math.hypot(1, slope) * Math.abs(v) * dt) / n;
       }
     }
+    if (stopping && Math.abs(v) < 0.6) {
+      v = 0;
+      alight();
+    }
+    const near_ = foot && racks.reach(x, z),
+      button = el("mount");
+    button.hidden = !!cat || (foot ? !near_ : Math.abs(v) > 3);
+    button.classList.toggle("off", !foot);
+    const word = foot ? "Bisiklete bin" : "İn ve yürü",
+      text = button.querySelector("span")!;
+    if (text.textContent !== word) text.textContent = word;
     const indoors = !!shop?.inside(x, z);
     if (indoors)
       found("sahaf", "Sahafı buldun", "Kapısını yalnız kediler bilir.");
@@ -644,13 +822,14 @@ function frame(now: number) {
       speed: v,
       pedal: !!pedal,
       cat: !!cat,
+      foot: !!foot,
       room: Number(indoors),
       radio: shop ? hear(shop.radio(x, z), indoors) : 0,
     });
     if (courier.tick(x, z, elapsed, d)) dirty = true;
     if (d > 4) el("hint").style.opacity = "0";
     // One anonymous count per visit, once the player has pedalled off.
-    if (!cat && !counted && pedal && d > 4) {
+    if (!cat && !foot && !counted && pedal && d > 4) {
       counted = true;
       (window as { umami?: { track(event: string): unknown } }).umami?.track(
         "ride-start",
@@ -659,12 +838,12 @@ function frame(now: number) {
   }
   update(x, z);
   const elevation = heightAt(terrain, x, z);
-  const lens = cat ? (cat.life.eyes ? 86 : 60) : 74;
+  const lens = cat ? (cat.life.eyes ? 86 : 60) : foot ? 68 : 74;
   if (cam.fov !== lens) {
     cam.fov = lens;
     cam.updateProjectionMatrix();
   }
-  if (!cat) {
+  if (!cat && !foot) {
     cam.position.set(x, elevation + 1.66 + Math.sin(d * 2) * 0.012, z);
     cam.rotation.set(pitch - 0.108, -angle, -turn * v * 0.009, "YXZ");
     ride(
@@ -676,6 +855,13 @@ function frame(now: number) {
       courier.delivery.job?.parcel ?? "#fff",
     );
   }
+  if (eased > 0.002) {
+    eased = T.MathUtils.damp(eased, 0, 7, dt);
+    cam.position.lerp(glide, eased);
+    cam.rotation.y -= swing * eased;
+    dirty = true;
+  }
+  if (racks.tick(x, z)) renderer.shadowMap.needsUpdate = dirty = true;
   if (
     sun.target.position.distanceTo(cam.position) > 8 ||
     !renderer.info.render.frame
@@ -705,7 +891,7 @@ function frame(now: number) {
   // Eyes adapt within a second or two, faster than that would flicker.
   const wanted = shop?.inside(x, z)
     ? 1.6
-    : aloft() || (cat && tram.room.aboard(x, z, cat.life.cat.y))
+    : aloft() || tram.room.aboard(x, z, cat?.life.cat.y ?? foot?.self.y ?? -99)
       ? 1.08
       : glow.exposure(x, z, angle);
   renderer.toneMappingExposure = settled
@@ -715,7 +901,7 @@ function frame(now: number) {
   if (Math.abs(renderer.toneMappingExposure - wanted) > 0.004) dirty = true;
   renderer.autoClear = true;
   renderStreet(scene);
-  if (!cat) {
+  if (!cat && !foot) {
     illuminateBike();
     renderer.autoClear = false;
     renderer.clearDepth();
@@ -732,18 +918,23 @@ const pair = together(
   scene,
   city,
   riders,
+  actors,
   () =>
     cat
       ? [x, z, angle, v, cat.life.cat.y, coats.indexOf(cat.coat) + 1]
-      : [x, z, angle, v],
+      : foot
+        ? [x, z, angle, v, foot.self.y, 0]
+        : [x, z, angle, v],
   ([u, w, yaw]) => {
     for (const offset of [-4, 4, -2, 2, 0]) {
       const point: P = [u + offset * Math.sin(yaw), w - offset * Math.cos(yaw)];
       if (!canRide(point)) continue;
       courier.cancel();
+      const walked = !!foot;
       [x, z] = point;
       angle = yaw;
       startRide();
+      if (walked) walk();
       break;
     }
   },

@@ -325,7 +325,7 @@ export function trams(city: City, scene: T.Scene, sky: T.Texture) {
     actors,
     room,
     vehicles: lines.vehicles as Vehicle[],
-    /** `paws` is the height of a cat, and missing for a bicycle. */
+    /** `paws` is the height of a cat or a walker, and missing for a bicycle. */
     tick(dt: number, px: number, pz: number, paws?: number) {
       clock += dt;
       const berth = paws === undefined ? undefined : room.aboard(px, pz, paws);

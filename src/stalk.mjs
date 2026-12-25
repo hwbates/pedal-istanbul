@@ -22,11 +22,33 @@ export const newCat = (x, z, angle, y) => ({
   rise: 0,
   air: false,
   eats: false,
+  /** A person walks at another pace and climbs down less. */
+  gait: /** @type {typeof pace | undefined} */ (undefined),
+  deep: /** @type {number | undefined} */ (undefined),
   /** Where a leap is meant to end. */
   goal: undefined,
   /** Metres walked since the start. */
   way: 0,
 });
+
+/**
+ * Whatever drives off under somebody takes them along. `car` has x, z and
+ * angle, `seat` is where it was a moment ago. Gives the turn, if it moved them.
+ */
+export function carried(who, car, seat, floor) {
+  if (Math.hypot(car.x - seat.x, car.z - seat.z) > 3) return 0;
+  const turned = car.angle - seat.angle,
+    dx = who.x - seat.x,
+    dz = who.z - seat.z,
+    s = Math.sin(turned),
+    c = Math.cos(turned);
+  who.x = car.x + dx * c + dz * s;
+  who.z = car.z - dx * s + dz * c;
+  who.angle -= turned;
+  const y = floor(who.x, who.z, who.y);
+  if (y !== undefined && Math.abs(y - who.y) < 0.5) who.y = y;
+  return turned;
+}
 
 /**
  * input: { steer: -1..1, go, run, back, jump }. `ground` also gets the height
@@ -42,12 +64,13 @@ export function stalk(
   leap = /** @type {(cat: any) => any} */ (() => undefined),
 ) {
   const ground = (x, z) => over(x, z, cat.y);
+  const gait = cat.gait ?? pace;
   const want = input.go
     ? input.run
-      ? pace.run
-      : pace.walk
+      ? gait.run
+      : gait.walk
     : input.back
-      ? pace.back
+      ? gait.back
       : 0;
   // In the air there is nothing to push against.
   if (!cat.air) cat.speed = damp(cat.speed, want, input.go ? 3.2 : 7, dt);
@@ -83,7 +106,7 @@ export function stalk(
   const free = climbs(cat.x, cat.z);
   // Walking, it does not step off a roof. Running, it may.
   const careful = !cat.air && !input.run && ground(cat.x, cat.z) > cat.y - 0.32;
-  const falls = (x, z) => careful && ground(x, z) < cat.y - DEEP;
+  const falls = (x, z) => careful && ground(x, z) < cat.y - (cat.deep ?? DEEP);
   const far = Math.abs(cat.speed) * dt,
     n = Math.ceil(far / 0.08) || 0;
   for (let i = 0; i < n; i++) {

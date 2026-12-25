@@ -826,6 +826,122 @@ test("Kedi T5'e biner, durakta iner; tramvay onu kapıda sıkıştırmaz", async
     assert.ok(ground(cat.x, cat.z, cat.y) < cat.y + 0.1);
   }
 });
+test("Bisikletten inen yürür, sokakta binilecek bisiklet bulur", async () => {
+  const { strays, kerb, verge, space } = await import("../src/parked.mjs");
+  const { stroll } = await import("../src/stroll.ts");
+  const { perches } = await import("../src/perch.ts");
+  const { cabin, doors } = await import("../src/cabin.mjs");
+  const { consist } = await import("../src/trams.mjs");
+  const { heightAt } = await import("../src/terrain.mjs");
+  const THREE = await import("three");
+  const list = strays(city);
+  assert.ok(list.length > 40);
+  assert.deepEqual(list, strays(city));
+  const home = city.roads.find((r) => r.id === city.start).p[1];
+  assert.ok(
+    list.some((b) => Math.hypot(b.x - home[0], b.z - home[1]) < 110),
+    "başlangıçtan uzak",
+  );
+  for (const [i, b] of list.entries()) {
+    const p = [b.x, b.z];
+    assert.ok(verge(city, p) > 0.3 && space(city, p) >= 0.42);
+    assert.ok(!city.water.some((w) => inside(p, w)));
+    for (const o of list.slice(0, i))
+      assert.ok(Math.hypot(o.x - b.x, o.z - b.z) >= 85);
+  }
+  // İnince bisiklet yolun ortasında kalmaz.
+  let cleared = 0,
+    all = 0;
+  for (const r of city.roads) {
+    if (!r.name || r.id % 5) continue;
+    const p = r.p[0].map((v, k) => (v + r.p[1][k]) / 2);
+    const k = kerb(city, p, 1, () => true);
+    assert.ok(Math.hypot(k.x - p[0], k.z - p[1]) <= 4.1);
+    all++;
+    if (verge(city, [k.x, k.z]) > 0) cleared++;
+  }
+  assert.ok(cleared > all * 0.8, `${cleared}/${all}`);
+
+  // Yürüyen evlere girmez, omuzlarına yer kalır.
+  const cam = new THREE.PerspectiveCamera(),
+    dt = 1 / 30;
+  const line = tramway(city.tram);
+  line.reset(0, 0);
+  const room = cabin(line.vehicles, (x, z) => heightAt(city.terrain, x, z));
+  const { ground } = perches(city, [], [], [], room);
+  const place = {
+    ground,
+    shut: () => false,
+    cabin: (x, z, y) => room.aboard(x, z, y)?.section,
+  };
+  const who = stroll(cam, place, { x: home[0], z: home[1], angle: 0 });
+  let turn = 0;
+  for (let i = 0; i < 3000; i++) {
+    if (i % 90 === 0) turn = [0, 0.8, -0.6, 0.3][(i / 90) % 4];
+    who.tick(dt, { steer: turn, go: true, run: i % 400 > 250, back: false });
+    const { x, z, y } = who.self;
+    if (i % 5) continue;
+    for (const b of city.buildings)
+      if (Math.abs(b.p[0][0] - x) < 60 && Math.abs(b.p[0][1] - z) < 60)
+        assert.ok(!inside([x, z], b.p), `bina ${b.id}`);
+    assert.ok(y < heightAt(city.terrain, x, z) + 1.6, "damda");
+  }
+  assert.ok(who.self.way > 60, `yürüdüğü ${who.self.way}`);
+
+  // Yaya da tramvaya binebilir ve onunla gider.
+  const tram = line.vehicles[1],
+    { from, to } = city.tram.platforms.find(
+      (p) => p.track === 1 && p.name === "Balat",
+    );
+  tram.next = 0;
+  tram.on = true;
+  tram.d = tram.stops[0] - 40;
+  tram.wait = 0;
+  const l = Math.hypot(to[0] - from[0], to[1] - from[1]),
+    dx = (to[0] - from[0]) / l,
+    dz = (to[1] - from[1]) / l;
+  const x = from[0] + (dx * l) / 2 + dz * 1.4,
+    z = from[1] + (dz * l) / 2 - dx * 1.4;
+  const guest = stroll(cam, place, { x, z, angle: 0 });
+  const pass = (go = false) => {
+    const { self } = guest,
+      berth = room.aboard(self.x, self.z, self.y);
+    line.tick(dt, self.x, self.z, { tram: berth?.tram, door: berth?.door });
+    guest.tick(dt, { steer: 0, go, run: false, back: false });
+  };
+  for (let i = 0; i < 900 && tram.doors < 1; i++) pass();
+  assert.equal(tram.doors, 1);
+  const walk = (depth) => {
+    let best;
+    tram.sections.forEach((s, i) => {
+      const { cab, back, length } = consist[i],
+        u = (back ? 1 : -1) * depth;
+      for (const v of doors[cab ? "cab" : length > 6 ? "wide" : "mid"]) {
+        const p = [
+            s.x + u * Math.cos(s.angle) + v * Math.sin(s.angle),
+            s.z - u * Math.sin(s.angle) + v * Math.cos(s.angle),
+          ],
+          far = Math.hypot(p[0] - guest.self.x, p[1] - guest.self.z);
+        if (!best || far < best.far) best = { far, p };
+      }
+    });
+    for (let i = 0; i < 400; i++) {
+      const { self } = guest,
+        [a, b] = best.p;
+      if (Math.hypot(a - self.x, b - self.z) < 0.2) return true;
+      self.angle = Math.atan2(a - self.x, self.z - b);
+      pass(true);
+    }
+    return false;
+  };
+  assert.ok(walk(2.1), "kapıya varır");
+  assert.ok(walk(0), "içeri girer");
+  for (let i = 0; i < 1200 && tram.speed < 8; i++) pass();
+  const here = [guest.self.x, guest.self.z];
+  for (let i = 0; i < 300; i++) pass();
+  assert.ok(Math.hypot(guest.self.x - here[0], guest.self.z - here[1]) > 70);
+  assert.equal(room.aboard(guest.self.x, guest.self.z, guest.self.y)?.tram, 1);
+});
 test("Balıkçı yalnız sakin bekleyen kediye balık atar", async () => {
   const { angler, newDay, wait, enough, haul, grips, ROD } =
     await import("../src/angler.mjs");

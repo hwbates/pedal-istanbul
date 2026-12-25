@@ -116,13 +116,15 @@
       <div id="rolesTitle">Balat'ta nasıl dolaşmak istersin?</div>
       <div id="roleList">
         <button data-role="bisiklet"><i></i>Bisikletle</button>
+        <button data-role="yaya"><i></i>Yürüyerek</button>
         <button data-role="sarman"><i></i>Sarman kedi</button>
         <button data-role="tekir"><i></i>Tekir kedi</button>
         <button data-role="smokin"><i></i>Smokin kedi</button>
       </div>
       <p>
         Kediler arabaların, masaların ve duvarların üstüne zıplar. Resmi
-        sürükleyerek etrafına bakabilirsin.
+        sürükleyerek etrafına bakabilirsin. Sokakta bırakılmış bir bisiklet
+        bulursan binebilirsin.
       </p>
       <button id="rolesClose">Vazgeç</button>
     </dialog>
@@ -158,8 +160,8 @@
       </button>
       <button
         id="role"
-        title="Bisiklet veya kedi (C)"
-        aria-label="Bisiklet veya kedi"
+        title="Bisiklet, yaya veya kedi (C)"
+        aria-label="Bisiklet, yaya veya kedi"
       >
         <svg viewBox="0 0 24 24">
           <path d="M4 20V5l5 4h6l5-4v15z" />
@@ -181,15 +183,20 @@
         <svg viewBox="0 0 24 24"><path d="M4 11a8 8 0 1 1 2 7M4 4v7h7" /></svg>
       </button>
     </nav>
+    <button id="mount" hidden><b>F</b><span></span></button>
     <div id="secret" role="status"><b></b><span></span></div>
     <div id="hint">
       <span class="keys"
         ><b>W</b> Pedal <b>A</b><b>D</b> Dön <b>S</b> Fren / geri
-        <b>Boşluk</b> Zil</span
+        <b>Boşluk</b> Zil <b>F</b> İn</span
       ><span class="taps">Solda yön, sağda pedal ve fren</span
       ><span class="prowl"
         ><b>W</b> Yürü <b>Shift</b> Koş <b>Boşluk</b> Zıpla <b>E</b> Miyav
         <b>V</b> Bakış</span
+      ><span class="walk"
+        ><b>W</b> Yürü <b>Shift</b> Koş <b>A</b><b>D</b> Dön <b>F</b> Bisiklete
+        bin</span
+      ><span class="stroll">Solda yürü ve dön, sağda koş</span
       ><span class="pads">Solda yürü ve dön, sağda koş ve zıpla</span>
     </div>
     <div id="touch">

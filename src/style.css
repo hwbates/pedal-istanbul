@@ -937,15 +937,63 @@ body:has(#orderStatus:not([hidden])) #hint {
 .cat #jobs,
 .touch.cat nav #jobs,
 .large :is(#view, #role),
-#hint :is(.prowl, .pads),
+#hint :is(.prowl, .pads, .walk, .stroll),
+.foot #hint :is(.keys, .taps),
+.touch.foot #hint .walk,
 .cat #hint :is(.keys, .taps),
 .touch.cat #hint .prowl {
+  display: none;
+}
+#roleList [data-role="yaya"] i {
+  background: #e2733a;
+}
+#roleList [data-role="smokin"] {
+  grid-column: 1 / -1;
+}
+#mount:not([hidden]) {
+  position: fixed;
+  left: 50%;
+  bottom: calc(64px + env(safe-area-inset-bottom));
+  transform: translateX(-50%);
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  width: auto;
+  height: auto;
+  padding: 11px 19px;
+  border-radius: 24px;
+  background: #fffaf0;
+  color: #153e40;
+  box-shadow: 0 4px 18px #192d362b;
+  font: 600 15px system-ui;
+  white-space: nowrap;
+}
+.touch #mount:not([hidden]) {
+  left: auto;
+  right: calc(16px + env(safe-area-inset-right));
+  bottom: calc(194px + env(safe-area-inset-bottom));
+  transform: none;
+}
+@media (min-width: 700px) and (min-height: 700px) {
+  .touch #mount:not([hidden]) {
+    right: calc(28px + env(safe-area-inset-right));
+    bottom: calc(248px + env(safe-area-inset-bottom));
+  }
+}
+.touch #mount b,
+body:not(.touch) #mount.off,
+.large #mount,
+.clean #mount,
+.foot :is(#brake, #bell) {
   display: none;
 }
 .cat:not(.large) #view {
   display: grid;
 }
 .cat:not(.touch) #hint .prowl,
-.touch.cat #hint .pads {
+.touch.cat #hint .pads,
+.foot:not(.touch) #hint .walk,
+.touch.foot #hint .stroll {
   display: inline;
 }

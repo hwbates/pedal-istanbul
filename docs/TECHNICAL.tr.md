@@ -86,6 +86,10 @@ Kayıtlar CC0'dır. Kesilmiş halleri Toronto projesinden gelir. O projenin `CRE
 
 `VITE_RIDE_URL` ile derlenen sürüm odalar için yayındaki sunucuya bağlanır ve o sunucu başka adreslerden gelen oyunları reddeder. Telefonla yerel ağda denemek için değişkeni vermeden `npm run build && npm start` kullanın.
 
+### Yürümek ve bisiklet değiştirmek
+
+F tuşu ya da ekrandaki düğme bisikletten indirir; bisiklet dört metreye kadar yakındaki yol kenarına bırakılır (`src/parked.mjs`, `kerb`). Yürüyen kişiyi `src/stroll.ts` yönetir: kedinin hareket kurallarını (`src/stalk.mjs`) kendi hızı ve omuz genişliğiyle kullanır, zıplamaz, sahafa giremez, tramvaya binebilir. Sokaklara bırakılmış bisikletlerin yerini `strays` hesaplar, `src/bikes.ts` çizer; yerler uydurmadır, yolun, duvarların ve ağaçların dışında kalmaları test edilir. Bulunan bisiklete binince gidonun boyası da değişir. Başa dönmek bütün bisikletleri yerine koyar.
+
 ### Gizli yerler
 
 Vodina Caddesi'ndeki sahafa yalnız kedi girebilir. `src/nook.mjs` odanın ölçülerini, eşyaların yüksekliklerini ve kapı aralığını tutar; `src/perch.ts` binayı o aralıktan açar, bisiklet için kapalı kalır. `src/bookshop.ts` içini biri yaklaşınca bir kez kurar; lambaların ışığı renklere önceden işlenir. `src/radio.ts` radyodaki udu o anda üretir, kayıt kullanmaz. Dükkân uydurmadır; o binada kayıtlı bir işletme yoktur.

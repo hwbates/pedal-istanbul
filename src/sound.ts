@@ -27,6 +27,8 @@ type Rider = {
   pedal: boolean;
   /** On four paws, which make no noise. */
   cat?: boolean;
+  /** On foot: shoes instead of tyres. */
+  foot?: boolean;
   /** In the bookshop: 0 is the street, 1 the room; and how near its radio is. */
   room?: number;
   radio?: number;
@@ -270,6 +272,7 @@ export function sound(city: City, noises: Noises) {
   const beats = new Map<number, number>();
   const waiting = new Map<object, number>();
   const stood = new Map<object, boolean>();
+  let stride = 0;
   const ajar = new Map<object, number>();
 
   function around({ x, z }: Rider, side: (x: number, z: number) => number) {
@@ -330,15 +333,22 @@ export function sound(city: City, noises: Noises) {
     waves(shore * 0.34);
     leaves(trees * 0.2);
     wind(clamp(speed / 11) ** 2 * 0.3);
-    const roll = rider.cat ? 0 : clamp(speed / 7);
+    const roll = rider.cat || rider.foot ? 0 : clamp(speed / 7);
     asphalt(roll * (paved ? 0.12 : 0.34), 0, 0.6 + speed * 0.07);
     // A stone every twelve centimetres, slower than true at full speed.
     stones(paved ? Math.sqrt(roll) * 0.5 : 0, 0, clamp(speed / 5) * 1.5 + 0.2);
     freewheel(
-      !rider.cat && !rider.pedal && rider.speed > 0.6 ? 0.035 + roll * 0.03 : 0,
+      !rider.cat && !rider.foot && !rider.pedal && rider.speed > 0.6
+        ? 0.035 + roll * 0.03
+        : 0,
       0,
       0.25 + speed * 0.19,
     );
+
+    if (rider.foot && (stride += speed * dt) > (speed > 2.4 ? 1.15 : 0.74)) {
+      stride = 0;
+      once("step-stone", speed > 2.4 ? 0.2 : 0.13, 0, 0.94);
+    }
 
     // The three loudest cars.
     const cars = noises.cars

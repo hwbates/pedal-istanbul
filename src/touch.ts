@@ -9,7 +9,7 @@ const el = (id: string) => document.getElementById(id)!;
  * until its next key press.
  */
 export function touchControls(change: () => void, bell: () => void) {
-  /** `push` is up and down on the steering pad; only cats use it. */
+  /** `push` is up and down on the steering pad; cats and walkers use it. */
   const state = { steer: 0, push: 0, pedal: 0, brake: 0, active: false };
   const releases: (() => void)[] = [];
   const show = () => document.body.classList.add("touch");
@@ -82,7 +82,7 @@ export function touchControls(change: () => void, bell: () => void) {
       const shift = Math.max(-range, Math.min(range, offset));
       const rise = e.clientY - box.top - box.height / 2;
       state.push = axis(-rise, 42);
-      const lift = document.body.classList.contains("cat")
+      const lift = /\b(cat|foot)\b/.test(document.body.className)
         ? Math.max(-22, Math.min(22, rise))
         : 0;
       knob.style.transform = `translate(${shift}px, ${lift}px)`;

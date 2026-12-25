@@ -524,6 +524,7 @@ export async function world(
     damlar,
     fisher,
     riders: people.riders,
+    actors: people.actors,
     cars: traffic.active,
     lots: traffic.lots,
     roofs: traffic.roofs,
@@ -550,6 +551,8 @@ export async function world(
       aboard = false,
       /** Height of the paws, for a cat. */
       paws?: number,
+      /** The same for somebody on foot. */
+      feet?: number,
     ) {
       time += dt;
       clock.value = time;
@@ -559,7 +562,7 @@ export async function world(
       const high = paws !== undefined && !!damlar?.aloft(x, z, paws);
       const awake = dogs.tick(dt, x, z, paws !== undefined && !high);
       const cars = traffic.tick(dt, x, z, pets, aboard || high);
-      const riding = line.tick(dt, x, z, paws);
+      const riding = line.tick(dt, x, z, paws ?? feet);
       const walking = people.tick(dt, time, x, z, v, angle, delivery);
       coast.flow(time, x, z);
       const cosy = shop?.tick(dt, x, z);

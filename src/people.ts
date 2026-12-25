@@ -166,6 +166,9 @@ export function pedestrians(
     z: number;
     /** In a tram, where src/cabin.mjs keeps the seat. */
     aboard?: boolean;
+    /** Metres walked, and how much of a stride it is, 0..1. */
+    meters?: number;
+    walking?: number;
   }[] = [];
   const heard: { id: number; x: number; z: number; beat: number }[] = [];
   let riderX = 0,
@@ -204,8 +207,8 @@ export function pedestrians(
           people.add(
             a.place,
             a.style,
-            0,
-            0,
+            a.meters ?? 0,
+            a.walking ?? 0,
             a.clip,
             a.turn,
             dist < NEAR,

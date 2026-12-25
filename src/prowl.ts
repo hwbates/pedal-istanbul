@@ -1,7 +1,7 @@
 import * as T from "three";
 import { kitty, type Coat } from "./kitty";
 import type { perches } from "./perch";
-import { newCat, stalk } from "./stalk.mjs";
+import { carried, newCat, stalk } from "./stalk.mjs";
 
 export type Paws = {
   steer: number;
@@ -96,22 +96,7 @@ export function prowl(
     held = false;
 
   function tick(dt: number, paws: Paws) {
-    // Whatever drives off under a cat takes it along.
-    if (car && !cat.air) {
-      const turned = car.angle - seat.angle,
-        dx = cat.x - seat.x,
-        dz = cat.z - seat.z,
-        s = Math.sin(turned),
-        c = Math.cos(turned);
-      if (Math.hypot(car.x - seat.x, car.z - seat.z) < 3) {
-        cat.x = car.x + dx * c + dz * s;
-        cat.z = car.z - dx * s + dz * c;
-        cat.angle -= turned;
-        follow -= turned;
-        const y = floor(cat.x, cat.z, cat.y);
-        if (y !== undefined && Math.abs(y - cat.y) < 0.5) cat.y = y;
-      }
-    }
+    if (car && !cat.air) follow -= carried(cat, car, seat, floor);
     stalk(cat, paws, dt, step, roof, leap);
     car = cat.air
       ? undefined

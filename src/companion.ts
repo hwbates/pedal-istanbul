@@ -9,28 +9,28 @@ const WHEEL = 0.34,
   GEAR = 2.6,
   BRACKET = [0.28, -0.1];
 
-async function bicycle(root: T.Group) {
+type Piece = { at: V; geo: T.BufferGeometry; lacquer: Uint8Array };
+type V = [number, number, number];
+let loading: Promise<Record<string, Piece>> | undefined;
+/** The parts of the bicycle; `lacquer` marks the corners that get a colour. */
+export const bikeParts = () => (loading ??= load());
+async function load() {
   const [{ pivots, layout }, data] = await Promise.all([
     fetch("/animals/bicycle.json", { cache: "no-cache" }).then((r) => r.json()),
     fetch("/animals/bicycle.bin").then((r) => r.arrayBuffer()),
   ]);
-  const material = new T.MeshStandardMaterial({
-    vertexColors: true,
-    roughness: 0.52,
-    side: T.DoubleSide,
-  });
-  const paint = new T.Color("#16bfb9");
-  const pieces: Record<string, T.Mesh> = {};
-  for (const [name, at] of Object.entries<[number, number, number]>(pivots)) {
+  const pieces: Record<string, Piece> = {};
+  for (const [name, at] of Object.entries<V>(pivots)) {
     const [p, n, c, i] = ["position", "normal", "color", "index"].map(
       (k) => layout[name + "-" + k] as [number, number],
     );
-    // Alpha marks the lacquer, which gets the colour of the friend.
     const from = new Uint8Array(data, ...c),
       color = new Float32Array((from.length / 4) * 3),
+      lacquer = new Uint8Array(from.length / 4),
       tone = new T.Color();
-    for (let k = 0; k < from.length / 4; k++) {
-      if (from[k * 4 + 3] === 255) tone.copy(paint);
+    for (let k = 0; k < lacquer.length; k++) {
+      lacquer[k] = Number(from[k * 4 + 3] === 255);
+      if (lacquer[k]) tone.set("#fff");
       else
         tone.setRGB(
           from[k * 4] / 255,
@@ -51,7 +51,30 @@ async function bicycle(root: T.Group) {
     );
     geo.setAttribute("color", new T.BufferAttribute(color, 3));
     geo.setIndex(new T.BufferAttribute(new Uint16Array(data, ...i), 1));
-    const mesh = new T.Mesh(geo, material);
+    pieces[name] = { at, geo, lacquer };
+  }
+  return pieces;
+}
+export const bikeLook = () =>
+  new T.MeshStandardMaterial({
+    vertexColors: true,
+    roughness: 0.52,
+    side: T.DoubleSide,
+  });
+
+async function bicycle(root: T.Group) {
+  const material = bikeLook(),
+    paint = new T.Color("#16bfb9"),
+    pieces: Record<string, T.Mesh> = {};
+  for (const [name, { at, geo, lacquer }] of Object.entries(
+    await bikeParts(),
+  )) {
+    const own = geo.clone(),
+      color = own.attributes.color;
+    lacquer.forEach(
+      (on, k) => on && color.setXYZ(k, paint.r, paint.g, paint.b),
+    );
+    const mesh = new T.Mesh(own, material);
     mesh.castShadow = mesh.receiveShadow = true;
     mesh.position.set(...at);
     pieces[name] = mesh;

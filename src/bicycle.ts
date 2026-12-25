@@ -2,6 +2,7 @@ import { cargo } from "./cargo";
 import { weave } from "./weave";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
 import * as T from "three";
+import { OWN } from "./parked.mjs";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 
 type V = [number, number, number];
@@ -24,8 +25,14 @@ export function bicycle(cam: T.PerspectiveCamera, capacity: number) {
   const cloth = weave();
   const steel = "#a7b8c2",
     black = "#19202a",
-    brass = "#d49537",
-    enamel = "#0d5558";
+    brass = "#d49537";
+  // The lacquer has the colour of whatever bicycle one has found.
+  const lacquer = new T.MeshPhongMaterial({
+    vertexColors: true,
+    shininess: 68,
+    specular: 0x969993,
+    color: OWN,
+  });
   const parts = new Map<T.Material, T.BufferGeometry[]>();
   function part(
     geo: T.BufferGeometry,
@@ -343,7 +350,8 @@ export function bicycle(cam: T.PerspectiveCamera, capacity: number) {
       [0, -0.57, 0.32],
     ],
     0.021,
-    enamel,
+    "#fff",
+    lacquer,
   );
   ring([0, -0.049, 0.049], 0.026, 0.012, brass, metal, false);
   for (const x of [-0.017, 0.017])
@@ -446,7 +454,7 @@ export function bicycle(cam: T.PerspectiveCamera, capacity: number) {
   unit.add(screen);
   const load = cargo(bars, capacity);
   let last = -1;
-  return (
+  const steer = (
     turn: number,
     distance: number,
     brake: boolean,
@@ -492,4 +500,7 @@ export function bicycle(cam: T.PerspectiveCamera, capacity: number) {
       (lever, i) => (lever.rotation.y = (i ? -1 : 1) * (brake ? 0.23 : 0)),
     );
   };
+  return Object.assign(steer, {
+    paint: (color: string) => void lacquer.color.set(color),
+  });
 }
