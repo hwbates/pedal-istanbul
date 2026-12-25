@@ -930,11 +930,14 @@ const pair = together(
       const point: P = [u + offset * Math.sin(yaw), w - offset * Math.cos(yaw)];
       if (!canRide(point)) continue;
       courier.cancel();
-      const walked = !!foot;
       [x, z] = point;
       angle = yaw;
-      startRide();
-      if (walked) walk();
+      if (foot) {
+        // One's own bicycle stays where it was left.
+        releaseControls();
+        resetLife(x, z);
+        walk();
+      } else startRide();
       break;
     }
   },
