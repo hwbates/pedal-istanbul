@@ -168,7 +168,7 @@ export async function world(
   posts(scene, city);
   const scatter = verge(scene, city);
   terraces(scene, city);
-  const traffic = parking(city, scene, sky, material);
+  const traffic = await parking(city, scene, sky, material);
   const people = pedestrians(scene, city, material);
   const pets: T.Vector3[] = [];
   let time = 0;

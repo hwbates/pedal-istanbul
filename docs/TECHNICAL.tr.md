@@ -54,6 +54,10 @@ Yayalar Microsoft Rocketbox kitaplığından gelir. `scripts/people.mjs` on avat
 node scripts/people.mjs <rocketbox klasörü>
 ```
 
+### Araçlar
+
+Araç modelleri Houssam Haidar'ın Toronto projesinden gelir ve bu dalın lisansını belirler. Özgün kaynak dosyaları değiştirilmeden `vendor/toronto` içinde durur. `node scripts/cars.mjs` bunlardan `public/cars` dosyalarını üretir, plakaları ve taksiyi Türkiye'ye uyarlar. `src/fleet.ts` modelleri yükler, `src/cars.ts` haritadaki araç numarasını model ve renkle eşler.
+
 ## Yokuş ve kedi testi
 
 [Kiremit çıkışı](http://localhost:5173/?road=95039314&segment=0) ve [aynı kesimden iniş](http://localhost:5173/?road=95039314&segment=1&reverse) için W tuşunu eşit süre basılı tutun. [Kiremit'te kedi geçişi](http://localhost:5173/?road=95039314&segment=1) için birkaç saniye durun. R konumu ve zamanlamayı sıfırlar. Yakındaki kediler yalnızca uygun rota varsa ve yaklaşan bisikletin tahmini yolu açıksa yürümeye başlar. Karşı kaldırımda 15–42 saniye dinlenirler.

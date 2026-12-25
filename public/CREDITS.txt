@@ -33,3 +33,8 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
+
+Based on Toronto by Houssam Haidar — https://github.com/hhaidar/toronto-simulator
+The cars are made from its vehicle models, changed on 25 December 2026. Copyright (C) 2026 Houssam Haidar <https://haidar.io>
+This version of Pedal İstanbul as a whole is released under the Toronto Simulator License 1.0; its sections 2A (non-violence) and 5A (visible credit) apply. There is no warranty. You may pass it on under that license: /LICENSE-TORONTO.txt
+Source code: https://github.com/hwbates/pedal-istanbul
