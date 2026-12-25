@@ -11,12 +11,14 @@ export function contact(scene: T.Scene, city: City) {
   gradient.addColorStop(0, "rgba(25,20,23,.77)");
   gradient.addColorStop(0.56, "rgba(25,20,23,.52)");
   gradient.addColorStop(1, "rgba(25,20,23,0)");
+  const map = new T.CanvasTexture(canvas);
+  map.colorSpace = T.SRGBColorSpace;
   ctx.fillStyle = gradient;
   ctx.fillRect(0, 0, 128, 128);
   const blob = new T.InstancedMesh(
     new T.PlaneGeometry().rotateX(-Math.PI / 2),
     new T.MeshBasicMaterial({
-      map: new T.CanvasTexture(canvas),
+      map,
       transparent: true,
       depthWrite: false,
     }),

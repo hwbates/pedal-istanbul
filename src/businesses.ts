@@ -1,6 +1,7 @@
 import { shopPaints, genericLabels } from "./facades.mjs";
 import * as T from "three";
 import type { City } from "./world";
+import { NOOK } from "./nook.mjs";
 import type { Batch } from "./batch";
 export type Business = {
   name: string;
@@ -13,7 +14,16 @@ type V = [number, number, number];
 export function fallbackSign(
   style: number,
   look: City["buildings"][number]["facade"],
+  id = 0,
 ): Business {
+  if (id === NOOK)
+    return {
+      name: "",
+      label: "Sahaf",
+      style,
+      kind: "generated",
+      source: "generated/sahaf",
+    };
   return {
     name: "",
     label: genericLabels[style][look.label],
@@ -27,7 +37,9 @@ export function businessSigns(city: City) {
   const paints = new Map<string, number>();
   for (const b of city.buildings) {
     if (!b.shop || b.reference) continue;
-    for (const record of b.businesses ?? [fallbackSign(b.style, b.facade)]) {
+    for (const record of b.businesses ?? [
+      fallbackSign(b.style, b.facade, b.id),
+    ]) {
       if (!paints.has(record.source) && record.kind === "generated")
         records.push(record);
       paints.set(record.source, b.facade.paint);

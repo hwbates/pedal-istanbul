@@ -4,7 +4,8 @@ import { sidestep, walker } from "./motion.mjs";
 import { pose } from "./ground";
 import { lite } from "./quality";
 import { heightAt } from "./terrain.mjs";
-import { guests, sip } from "./tea.mjs";
+import { TOP, guests, sip } from "./tea.mjs";
+import { DESK, SELLER, nook } from "./nook.mjs";
 import type { City } from "./world";
 
 /** A tea glass with its narrow waist, two thirds full. */
@@ -97,8 +98,28 @@ export function pedestrians(
   const seats = guests(city).map((g) => {
     const y = heightAt(city.terrain, g.x, g.z) + 0.154,
       [u, v] = city.terraces[g.table].p;
-    return { ...g, y, table: heightAt(city.terrain, u, v) + 0.154 - y };
+    return {
+      ...g,
+      y,
+      table: heightAt(city.terrain, u, v) + 0.154 - y,
+    };
   });
+  const shop = nook(city);
+  if (shop) {
+    // The bookseller drinks his tea behind the desk.
+    const [x, z] = shop.at(SELLER.s, SELLER.t);
+    seats.push({
+      x,
+      z,
+      y: shop.floor,
+      angle: shop.outward,
+      table: DESK - TOP,
+      side: 1,
+      style: 9,
+      phase: 0.4,
+      clip: "tea",
+    });
+  }
   const cups = glasses(Math.max(1, seats.length));
   scene.add(cups);
   const pour = new T.Euler(),

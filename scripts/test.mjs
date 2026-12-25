@@ -507,6 +507,89 @@ test("Elektrik telleri sokağın üstünden geçer, evlerin içinden geçmez", a
     }
   }
 });
+test("Kedi sahafa yalnız kapıdan girer ve en üst rafa çıkabilir", async () => {
+  const { nook, NOOK, ROOM, DOOR, FLOOR, CEILING, furniture } =
+    await import("../src/nook.mjs");
+  const { heightAt } = await import("../src/terrain.mjs");
+  const { newCat, stalk } = await import("../src/stalk.mjs");
+  const shop = nook(city);
+  assert.ok(shop.building.shop && !shop.building.businesses);
+  // Bina dikdörtgen değilse oda duvarlardan taşardı.
+  for (const s of [ROOM.s0, ROOM.s1])
+    for (const t of [ROOM.t0, ROOM.t1]) {
+      const [x, z] = shop.at(s, t);
+      let odd = false;
+      shop.building.p.forEach(([a, b], i) => {
+        const [c, d] = shop.building.p[(i + 1) % 4];
+        if (b > z !== d > z && x < ((c - a) * (z - b)) / (d - b) + a)
+          odd = !odd;
+      });
+      assert.ok(odd, `${s} ${t}`);
+      assert.ok(heightAt(city.terrain, x, z) < shop.base + FLOOR);
+    }
+  const out = (x, z) => heightAt(city.terrain, x, z) + 0.154;
+  const ground = (x, z) => {
+    const y = shop.ground(x, z);
+    if (y !== undefined) return y;
+    const [, t] = shop.local(x, z);
+    return t > 0.14 ? out(x, z) : Infinity;
+  };
+  const go = (cat, s, t, more = {}) => {
+    const [x, z] = shop.at(s, t);
+    cat.angle = Math.atan2(x - cat.x, cat.z - z);
+    for (let i = 0; i < 400; i++) {
+      stalk(
+        cat,
+        { steer: 0, go: true, ...more, jump: more.jump && i === 0 },
+        1 / 60,
+        ground,
+        shop.roof,
+      );
+      assert.ok(cat.y + 0.33 < shop.base + CEILING);
+      const [u, v] = shop.local(cat.x, cat.z);
+      if (Math.hypot(u - s, v - t) < 0.12 && !cat.air) return true;
+    }
+    return false;
+  };
+  const start = (s, t) => {
+    const [x, z] = shop.at(s, t);
+    return newCat(x, z, 0, ground(x, z));
+  };
+  const mid = (DOOR.s0 + DOOR.s1) / 2 - 0.05;
+  let cat = start(mid, 1.2);
+  assert.ok(go(cat, mid, -1.4), "kapıdan girer");
+  assert.ok(shop.inside(cat.x, cat.z));
+  assert.ok(go(cat, mid, 0.9), "geri çıkar");
+  // Vitrinden, duvardan ve arkadan girilmez.
+  for (const s of [0.6, 2.4, 4.2, 5.95]) {
+    cat = start(s, 1.2);
+    go(cat, s, -2, { run: true, jump: true });
+    assert.ok(!shop.inside(cat.x, cat.z), String(s));
+  }
+  // Dolaba, oradan üst rafa.
+  const middle = ([a, b, c, d]) => [(a + b) / 2, (c + d) / 2];
+  cat = start(3.9, -5.3);
+  for (const key of ["cabinet", "loft"]) {
+    const [x, z] = shop.at(...middle(furniture[key]));
+    let up = false;
+    for (let i = 0; i < 240 && !up; i++) {
+      cat.angle = Math.atan2(x - cat.x, cat.z - z);
+      stalk(
+        cat,
+        { steer: 0, go: true, jump: !cat.air && i % 60 === 0 },
+        1 / 60,
+        ground,
+        shop.roof,
+      );
+      up =
+        !cat.air &&
+        Math.abs(cat.y - shop.floor - furniture[key][4]) < 0.02 &&
+        Math.hypot(cat.x - x, cat.z - z) < 0.9;
+    }
+    assert.ok(up, `${key} ${cat.y - shop.floor}`);
+  }
+  assert.equal(city.buildings.filter((b) => b.id === NOOK).length, 1);
+});
 test("Çay içenler sandalyede oturur, bardak dudağa gider ve döner", async () => {
   const { guests, sip, RIM, SEAT } = await import("../src/tea.mjs");
   const all = guests(city);

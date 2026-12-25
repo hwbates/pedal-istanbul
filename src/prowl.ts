@@ -26,8 +26,10 @@ export function patch(scene: T.Scene) {
   g.addColorStop(1, "rgba(25,20,23,0)");
   c.fillStyle = g;
   c.fillRect(0, 0, 64, 64);
+  const map = new T.CanvasTexture(canvas);
+  map.colorSpace = T.SRGBColorSpace;
   const material = new T.MeshBasicMaterial({
-    map: new T.CanvasTexture(canvas),
+    map,
     transparent: true,
     depthWrite: false,
   });
@@ -59,7 +61,7 @@ export function prowl(
   scene: T.Scene,
   cam: T.PerspectiveCamera,
   coat: Coat,
-  { ground, ride, step }: Place,
+  { ground, ride, roof, step }: Place,
   start: { x: number; z: number; angle: number },
 ) {
   const floor = (x: number, z: number) => {
@@ -103,7 +105,7 @@ export function prowl(
         if (y !== undefined && Math.abs(y - cat.y) < 0.5) cat.y = y;
       }
     }
-    stalk(cat, paws, dt, step);
+    stalk(cat, paws, dt, step, roof);
     car = cat.air ? undefined : ride(cat.x, cat.z, cat.y);
     if (car) seat = { x: car.x, z: car.z, angle: car.angle };
 
@@ -197,7 +199,11 @@ export function prowl(
     const flat = away * Math.cos(lift);
     cam.position.set(
       cat.x - s * flat,
-      eyeY + away * Math.sin(lift),
+      Math.min(
+        eyeY + away * Math.sin(lift),
+        roof(cat.x - s * flat, cat.z - c * flat) - 0.12,
+        roof(cat.x, cat.z) - 0.12,
+      ),
       cat.z - c * flat,
     );
     cam.rotation.set(-lift + 0.1, -a, 0, "YXZ");

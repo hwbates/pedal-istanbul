@@ -1,6 +1,7 @@
 import type { City, P } from "./world";
 import { near } from "./math.mjs";
 import { takes } from "./takes.mjs";
+import { radio } from "./radio";
 
 type Name = keyof typeof takes;
 type Info = { loop?: number; cuts?: number[][] };
@@ -24,6 +25,9 @@ type Rider = {
   pedal: boolean;
   /** On four paws, which make no noise. */
   cat?: boolean;
+  /** In the bookshop: 0 is the street, 1 the room; and how near its radio is. */
+  room?: number;
+  radio?: number;
 };
 
 const LEAD = 0.1;
@@ -34,7 +38,11 @@ const fade = (distance: number, close: number, reach: number) =>
 
 /** Everything one hears. Nothing loads before the first touch or key. */
 export function sound(city: City, noises: Noises) {
-  let ctx: AudioContext | undefined, out: GainNode;
+  let ctx: AudioContext | undefined,
+    out: GainNode,
+    street: BiquadFilterNode,
+    muffle: GainNode;
+  let play: ReturnType<typeof radio> | undefined;
   let muted = localStorage.getItem("ses") === "kapalı";
   let quiet = false,
     ringing = false;
@@ -68,6 +76,12 @@ export function sound(city: City, noises: Noises) {
       out.gain.value = 0;
       const limit = ctx.createDynamicsCompressor();
       out.connect(limit).connect(ctx.destination);
+      // Walls take the street away, first of all its high tones.
+      street = ctx.createBiquadFilter();
+      street.type = "lowpass";
+      street.frequency.value = 20000;
+      muffle = ctx.createGain();
+      street.connect(muffle).connect(out);
       // Those that a rider hears first come first.
       void (async () => {
         for (const name of Object.keys(takes) as Name[])
@@ -102,7 +116,7 @@ export function sound(city: City, noises: Noises) {
         gain = ctx.createGain();
         gain.gain.value = 0;
         pan = ctx.createStereoPanner();
-        node.connect(gain).connect(pan).connect(out);
+        node.connect(gain).connect(pan).connect(street);
         node.start(0, start + Math.random() * length);
       }
       const now = ctx.currentTime;
@@ -127,7 +141,7 @@ export function sound(city: City, noises: Noises) {
     node.playbackRate.value = rate * (0.96 + Math.random() * 0.08);
     gain.gain.value = volume;
     pan.pan.value = side;
-    node.connect(gain).connect(pan).connect(out);
+    node.connect(gain).connect(pan).connect(street);
     node.start(0, from, length);
     return true;
   }
@@ -299,6 +313,11 @@ export function sound(city: City, noises: Noises) {
       around(rider, side);
     }
 
+    const room = rider.room ?? 0,
+      now = ctx.currentTime;
+    street.frequency.setTargetAtTime(20000 * 0.03 ** room, now, 0.2);
+    muffle.gain.setTargetAtTime(1 - 0.6 * room, now, 0.2);
+    if (rider.radio || play) (play ??= radio(ctx, out))(rider.radio ?? 0);
     bed(0.16);
     still = rider.cat && speed < 0.05 ? still + dt : 0;
     purr(still > 3 ? 0.35 : 0);

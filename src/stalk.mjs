@@ -25,7 +25,7 @@ export const newCat = (x, z, angle, y) => ({
 });
 
 /** input: { steer: -1..1, go, run, back, jump } */
-export function stalk(cat, input, dt, ground) {
+export function stalk(cat, input, dt, ground, roof = () => Infinity) {
   const want = input.go
     ? input.run
       ? pace.run
@@ -88,6 +88,11 @@ export function stalk(cat, input, dt, ground) {
   if (cat.air) {
     cat.rise -= GRAVITY * dt;
     cat.y += cat.rise * dt;
+    const top = roof(cat.x, cat.z) - 0.34;
+    if (cat.y > top) {
+      cat.y = top;
+      cat.rise = Math.min(0, cat.rise);
+    }
     if (known && cat.rise <= 0 && cat.y <= floor) {
       cat.y = floor;
       cat.air = false;

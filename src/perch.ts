@@ -1,5 +1,6 @@
 import { inside, near } from "./math.mjs";
 import { heightAt } from "./terrain.mjs";
+import { NOOK, nook } from "./nook.mjs";
 import type { City, P } from "./world";
 
 /** A car one can stand on; `lid` gives its height along its length. */
@@ -51,11 +52,12 @@ export function perches(
       near([x, z], p, q) < r ? base + top : -Infinity,
     );
 
-  for (const { p } of city.buildings)
+  const shop = nook(city);
+  for (const { p, id } of city.buildings)
     add(box(p, 0.14), (x, z) =>
       inside([x, z], p) ||
       p.some((q, i) => near([x, z], q, p[(i + 1) % p.length]) < 0.14)
-        ? Infinity
+        ? ((id === NOOK && shop?.ground(x, z)) ?? Infinity) || Infinity
         : -Infinity,
     );
   for (const [p, q] of barriers) line(p, q, 0.16);
@@ -155,5 +157,5 @@ export function perches(
       const h = top(car, x, z, base);
       return h > base + 0.4 && Math.abs(h - y) < 0.15;
     });
-  return { ground, ride };
+  return { ground, ride, roof: shop?.roof ?? (() => Infinity) };
 }

@@ -11,6 +11,7 @@ import {
 } from "./businesses";
 import { depotMaterial, depot, goods } from "./retail";
 import { heightAt } from "./terrain.mjs";
+import { NOOK } from "./nook.mjs";
 import { plaques } from "./placards";
 import * as T from "three";
 import { random } from "./math.mjs";
@@ -262,7 +263,9 @@ function build(
     }
     const type = b.faces[i],
       entrance = b.entrance === i,
-      shop = entrance && b.shop && l > 3.3;
+      shop = entrance && b.shop && l > 3.3,
+      // One shop is a real room, see bookshop.ts.
+      real = shop && id === NOOK;
     // Darken masonry at the plinth and underneath the cornice.
     const grain = random(Math.imul(id ^ seed, 7919) + i);
     const U = grain() * 13,
@@ -553,20 +556,21 @@ function build(
         width,
         top - bottom,
         0,
-        facade.interior,
+        real ? 0.2 : facade.interior,
         "#826955",
       );
-      shopRoom(
-        pt,
-        box,
-        plain,
-        id ^ Math.floor(s * 109),
-        s,
-        width,
-        back,
-        displayStyle,
-        kind,
-      );
+      if (!real)
+        shopRoom(
+          pt,
+          box,
+          plain,
+          id ^ Math.floor(s * 109),
+          s,
+          width,
+          back,
+          displayStyle,
+          kind,
+        );
       const pane = (side: number, y: number) =>
         pt(s + (side * width) / 2, y, 0.081);
       batches[10].quad(
@@ -582,11 +586,13 @@ function build(
       storefront(b.reference, l, pt, box, ground, batches[9], panel, display);
     } else if (shop) {
       const tenants = b.businesses;
-      const signboards = tenants ?? [fallbackSign(style, facade)];
+      const signboards = tenants ?? [fallbackSign(style, facade, id)];
       if (b.retail) {
         if (b.depot) depot(l, pt, box, batches[6]);
         if (b.display && !tenants) goods(b.id, style, l, box, ground);
-        box(l / 2, 0.187, 0.117, l - 0.25, 0.21, 0.23, dark);
+        // Nothing to stumble over where the door stands open.
+        const kerb = real ? l - 1.4 : l - 0.25;
+        box(0.125 + kerb / 2, 0.187, 0.117, kerb, 0.21, 0.23, dark);
         box(l / 2, 2.526, 0.132, l - 0.16, 0.08, 0.28, "#d1aa6a");
         for (
           let j = 0.57;
@@ -655,6 +661,7 @@ function build(
             box(center + offset, 1.46, 0.114, 0.055, 2.06, 0.106, dark);
           box(center, 0.51, 0.128, size, 0.072, 0.21, dark);
           box(center, 0.555, 0.174, size, 0.012, 0.119, "#ad8b60");
+          if (real) continue;
           if ((tenant?.style ?? style) === 2) {
             face(
               center,
@@ -704,7 +711,7 @@ function build(
         }
       }
       const threshold = shell.recess(l - 0.73, 0.08, 1.09, 2.43, 0, 0.23, dark);
-      face(l - 0.73, 0.08, threshold, 1.09, 2.43, 4 + style);
+      if (!real) face(l - 0.73, 0.08, threshold, 1.09, 2.43, 4 + style);
       box(
         l - 0.73,
         0.137,

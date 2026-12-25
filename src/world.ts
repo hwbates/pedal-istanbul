@@ -1,3 +1,4 @@
+import { bookshop } from "./bookshop";
 import { wires } from "./wires";
 import { seamGrass } from "./understory";
 import { wallWeather } from "./patina";
@@ -189,6 +190,7 @@ export async function world(
   steps(scene, city);
   bunting(scene, city);
   wires(scene, city, clock);
+  const shop = bookshop(scene, city);
   labels(scene, city);
   const coast = shoreline(city, scene, sky);
   const line = trams(city, scene, sky);
@@ -511,6 +513,7 @@ export async function world(
     /** Trams and people stand in the way of a cat, too. */
     bump: (p: P) => line.hit(p) || people.hit(p) || dogs.hit(p),
     beasts,
+    shop,
     riders: people.riders,
     cars: traffic.active,
     lots: traffic.lots,
@@ -548,8 +551,15 @@ export async function world(
       const walking = people.tick(dt, time, x, z, v, angle, delivery);
       const riding = line.tick(dt, x, z);
       coast.flow(time, x, z);
+      const cosy = shop?.tick(dt, x, z);
       return (
-        awake || cats || riding || cars || walking || city.vegetation.wind > 0
+        cosy ||
+        awake ||
+        cats ||
+        riding ||
+        cars ||
+        walking ||
+        city.vegetation.wind > 0
       );
     },
     update(x: number, z: number) {

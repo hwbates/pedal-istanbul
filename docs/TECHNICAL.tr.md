@@ -86,6 +86,10 @@ Kayıtlar CC0'dır. Kesilmiş halleri Toronto projesinden gelir. O projenin `CRE
 
 `VITE_RIDE_URL` ile derlenen sürüm odalar için yayındaki sunucuya bağlanır ve o sunucu başka adreslerden gelen oyunları reddeder. Telefonla yerel ağda denemek için değişkeni vermeden `npm run build && npm start` kullanın.
 
+### Gizli yerler
+
+Vodina Caddesi'ndeki sahafa yalnız kedi girebilir. `src/nook.mjs` odanın ölçülerini, eşyaların yüksekliklerini ve kapı aralığını tutar; `src/perch.ts` binayı o aralıktan açar, bisiklet için kapalı kalır. `src/bookshop.ts` içini biri yaklaşınca bir kez kurar; lambaların ışığı renklere önceden işlenir. `src/radio.ts` radyodaki udu o anda üretir, kayıt kullanmaz. Dükkân uydurmadır; o binada kayıtlı bir işletme yoktur. Bulunan yerler `localStorage` içinde `sirlar` altında durur, keşif notu yalnız ilk girişte çıkar.
+
 ## Yokuş ve kedi testi
 
 [Kiremit çıkışı](http://localhost:5173/?road=95039314&segment=0) ve [aynı kesimden iniş](http://localhost:5173/?road=95039314&segment=1&reverse) için W tuşunu eşit süre basılı tutun. [Kiremit'te kedi geçişi](http://localhost:5173/?road=95039314&segment=1) için birkaç saniye durun. R konumu ve zamanlamayı sıfırlar. Yakındaki kediler yalnızca uygun rota varsa ve yaklaşan bisikletin tahmini yolu açıksa yürümeye başlar. Karşı kaldırımda 15–42 saniye dinlenirler.

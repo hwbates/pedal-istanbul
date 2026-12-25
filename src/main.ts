@@ -110,6 +110,7 @@ const {
   beasts,
   riders,
   cars,
+  shop,
 } = await world(city, scene, sky, glow);
 scene.background = sky;
 scene.backgroundIntensity = 1.57;
@@ -459,7 +460,7 @@ function hud() {
       best = dist;
     }
   }
-  el("street").textContent = name;
+  el("street").textContent = shop?.inside(x, z) ? "Sahaf" : name;
   const incline = Math.round(grade(terrain, x, z, angle) * 100);
   el("incline").textContent =
     (incline > 0 ? "↗ " : incline < 0 ? "↘ " : "→ ") +
@@ -478,6 +479,22 @@ document.addEventListener("visibilitychange", () => {
   last = performance.now();
   dirty = true;
 });
+/** The radio is heard at the door already: that is how one finds the shop. */
+const hear = (far: number, indoors: boolean) =>
+  indoors
+    ? 0.5 * Math.max(0.35, 1 - far / 12)
+    : 0.12 * Math.max(0, 1 - Math.max(0, far - 6) / 13) ** 2;
+/** Hidden places: a line the first time, and never again. */
+function found(id: string, title: string, line: string) {
+  const known = (localStorage.getItem("sirlar") ?? "").split(",");
+  if (known.includes(id)) return;
+  localStorage.setItem("sirlar", [...known, id].filter(Boolean).join(","));
+  const note = el("secret");
+  note.querySelector("b")!.textContent = title;
+  note.querySelector("span")!.textContent = line;
+  note.classList.add("on");
+  setTimeout(() => note.classList.remove("on"), 7000);
+}
 function frame(now: number) {
   const held = keys.size > 0 || touch.active;
   const idle = !cat && !held && Math.abs(v) < 0.01 && Math.abs(turn) < 0.0001;
@@ -547,7 +564,19 @@ function frame(now: number) {
         d += (Math.hypot(1, slope) * Math.abs(v) * dt) / n;
       }
     }
-    audio.tick(dt, { x, z, angle, speed: v, pedal: !!pedal, cat: !!cat });
+    const indoors = !!shop?.inside(x, z);
+    if (indoors)
+      found("sahaf", "Sahafı buldun", "Kapısını yalnız kediler bilir.");
+    audio.tick(dt, {
+      x,
+      z,
+      angle,
+      speed: v,
+      pedal: !!pedal,
+      cat: !!cat,
+      room: Number(indoors),
+      radio: shop ? hear(shop.radio(x, z), indoors) : 0,
+    });
     if (courier.tick(x, z, elapsed, d)) dirty = true;
     if (d > 4) el("hint").style.opacity = "0";
     // One anonymous count per visit, once the player has pedalled off.
@@ -604,7 +633,7 @@ function frame(now: number) {
   }
   cam.updateMatrixWorld(true);
   // Eyes adapt within a second or two, faster than that would flicker.
-  const wanted = glow.exposure(x, z, angle);
+  const wanted = shop?.inside(x, z) ? 1.6 : glow.exposure(x, z, angle);
   renderer.toneMappingExposure = settled
     ? T.MathUtils.damp(renderer.toneMappingExposure, wanted, 1.4, dt)
     : wanted;
