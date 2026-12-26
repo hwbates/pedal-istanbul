@@ -1010,3 +1010,18 @@ body:not(.touch) #mount.off,
 .touch.foot #hint .stroll {
   display: inline;
 }
+
+#gauge {
+  position: fixed;
+  left: 50%;
+  bottom: max(6px, env(safe-area-inset-bottom));
+  transform: translateX(-50%);
+  padding: 3px 9px;
+  border-radius: 6px;
+  background: #000a;
+  color: #fff;
+  font:
+    12px/1.4 ui-monospace,
+    monospace;
+  pointer-events: none;
+}

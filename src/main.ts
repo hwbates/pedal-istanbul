@@ -25,7 +25,8 @@ import * as T from "three";
 import { world, type City, type P } from "./world";
 import { inside, near } from "./math.mjs";
 import { cityData } from "./progress";
-import { coarse, lite } from "./quality";
+import { coarse, gauge, lite, steady } from "./quality";
+import { pace } from "./pace.mjs";
 import { touchControls } from "./touch";
 import "./style.css";
 const el = (id: string) => document.getElementById(id)!;
@@ -45,6 +46,7 @@ cockpit.add(keyLight);
 
 const ride = bicycle(cam, Math.max(...city.jobs.map((j) => j.stops.length)));
 let dirty = true;
+const tempo = pace();
 function resize() {
   dirty = true;
   // innerWidth grows with overflowing content on phones; the canvas box does not.
@@ -55,7 +57,7 @@ function resize() {
       devicePixelRatio,
       lite ? (coarse ? 1.5 : 1) : 1.35,
       Math.sqrt(2200000 / (width * height)),
-    ),
+    ) * tempo.scale,
   );
   renderer.setSize(width, height, false);
   cam.aspect = width / height;
@@ -741,7 +743,24 @@ function found(id: string, title: string, line: string) {
   note.classList.add("on");
   setTimeout(() => note.classList.remove("on"), 7000);
 }
+let turns = 0,
+  drawn = { turn: -1, at: 0 };
+const meter = gauge
+  ? document.body.appendChild(document.createElement("output"))
+  : null;
+if (meter) meter.id = "gauge";
+/** Only pictures that follow each other directly tell how fast they come. */
+function measure(now: number) {
+  if (drawn.turn === turns - 1 && !steady && tempo.tick(now - drawn.at))
+    resize();
+  drawn = { turn: turns, at: now };
+  if (meter && !(turns % 30)) {
+    const { width, height } = renderer.domElement;
+    meter.textContent = `${Math.round(1000 / tempo.mean)} kare/sn · ${width}×${height} · %${Math.round(tempo.scale * 100)}`;
+  }
+}
 function frame(now: number) {
+  turns++;
   const held = keys.size > 0 || touch.active;
   const idle =
     !cat && !foot && !held && Math.abs(v) < 0.01 && Math.abs(turn) < 0.0001;
@@ -1000,6 +1019,7 @@ function frame(now: number) {
     : wanted;
   settled = true;
   if (Math.abs(renderer.toneMappingExposure - wanted) > 0.004) dirty = true;
+  measure(now);
   renderer.autoClear = true;
   renderStreet(scene);
   if (!cat && !foot) {

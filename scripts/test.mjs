@@ -2,6 +2,7 @@ import { planJobs } from "./courier.mjs";
 import { arrive } from "../src/courier.mjs";
 import { tramway } from "../src/trams.mjs";
 import { onSteps } from "./steps.mjs";
+import { LEAST, pace } from "../src/pace.mjs";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { mkdtempSync, readFileSync, rmSync } from "node:fs";
@@ -1771,4 +1772,63 @@ test("courier recipients wait on sidewalks and timed rewards include the deadlin
       assert.equal(arrive(state, ...job.path.at(-1)), false);
     }
   }
+});
+
+test("Otomatik kalite yavaş ekran kartında düşer, yer açılınca döner, boşuna düşmez", () => {
+  // A screen of `hz` shows a picture at its next beat; cost(scale) is in ms.
+  const play = (auto, seconds, cost, hz = 60) => {
+    const beat = 1000 / hz,
+      seen = [];
+    let shown = 0,
+      ready = 0;
+    for (let t = 0; t < seconds * 1000;) {
+      ready = Math.max(ready + cost(auto.scale), t);
+      const at = Math.max(shown + 1, Math.ceil(ready / beat - 1e-6));
+      const ms = (at - shown) * beat;
+      shown = at;
+      t += ms;
+      if (auto.tick(ms)) seen.push(auto.scale);
+    }
+    return seen;
+  };
+  const chip =
+    (full, fixed = 2) =>
+    (s) =>
+      fixed + (full - fixed) * s * s;
+  const fast = pace();
+  assert.deepEqual(play(fast, 120, chip(9)), []);
+  assert.deepEqual(play(pace(), 60, chip(9), 120), []);
+
+  // Too slow for the full picture, fine with a coarser one.
+  const slow = pace();
+  assert.ok(play(slow, 6, chip(24)).every((s) => s < 0.95 && s >= LEAST));
+  assert.ok(chip(24)(slow.scale) < 17, String(slow.scale));
+  // It keeps trying a sharper one, but ever more rarely.
+  play(slow, 120, chip(24));
+  assert.ok(play(slow, 120, chip(24)).length < 14);
+  // The load is gone: the full picture returns.
+  play(slow, 240, chip(9));
+  assert.equal(slow.scale, 1);
+
+  // A battery saver at 30, or a busy processor: pixels are not the reason.
+  for (const [cost, hz] of [
+    [chip(6), 30],
+    [() => 26, 60],
+  ]) {
+    const held = pace();
+    play(held, 12, cost, hz);
+    assert.equal(held.scale, 1);
+    assert.ok(play(held, 120, cost, hz).length <= 4);
+    assert.equal(held.scale, 1);
+  }
+  // Plugged in again, it still notices a chip that is too slow.
+  const back = pace();
+  play(back, 15, chip(24), 30);
+  play(back, 60, chip(24), 60);
+  assert.ok(back.scale < 0.95);
+
+  // Single long pictures and a tab that was away change nothing.
+  const calm = pace();
+  for (let i = 0; i < 6000; i++)
+    assert.equal(calm.tick(i % 40 ? 16.7 : i % 400 ? 90 : 4000), false);
 });

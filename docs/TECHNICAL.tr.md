@@ -234,6 +234,12 @@ Pozlama, sürücünün önündeki 24 metrenin aydınlığına göre bir iki sani
 
 Temas gölgesinde komşu 4×4 piksel farklı yönlere bakar ve son geçiş tam bu bloğun ortalamasını alır. Blok boyu ile bakış deseni birlikte değiştirilmelidir, yoksa duvarlarda tarama izi görünür.
 
+### Otomatik kalite
+
+`src/pace.mjs` art arda çizilen kareler arasındaki süreyi izler ve saniyede bir karar verir. Kareler 60'ın belirgin altına inince çözünürlük, kenar başına en az %60'a kadar düşer. Bu bir denemedir: hız artmazsa neden ekran kartı değildir (30 karelik pil tasarrufu, yoğun işlemci) ve tam görüntü geri gelir. Yer açılınca görüntü küçük adımlarla netleşir; tutmayan her denemeden sonra bekleme iki katına çıkar. Tek tük uzun kareler ve arka planda geçen süre sayılmaz. Üst sınır `src/main.ts` içindeki `resize` değeridir, otomatik ayar onu aşmaz.
+
+Adrese `hiz` eklenince altta kare hızı, çizim boyu ve ölçek görünür. `sabit` ayarı kapatır; ekran karşılaştırması ve hız ölçümü yaparken kullanın.
+
 ### Ağaç altı ve rüzgâr
 
 `data/config.json` içindeki `vegetation` değerleri 0–3 aralığındadır. `wind` esintinin şiddetini, `shrubs` çalı adaylarının sayısını, `tufts` ot sıklığını ve `litter` dökülmüş yaprak yoğunluğunu ayarlar. Değişiklikten sonra `npm run city` çalıştırılır. `scripts/understory.mjs` her ağacın konumuna göre toprak alanı ve çevredeki bitki kümelerini belirler. Kaldırım ağaçlarında taş çerçeve kullanılır. Çalılar ve ot kümeleri temsili yerleşimlerdir. `src/understory.ts` yakın hücrelerde bitki geometrisini oluşturur. Rüzgâr yaprak ve ot uçlarını GPU üzerinde hareket ettirir. Önbellekteki gölgeler bitkilerin dinlenme konumunu kullanır.
