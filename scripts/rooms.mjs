@@ -1,5 +1,5 @@
 import { WebSocketServer, WebSocket } from "ws";
-import { isCode } from "../src/invite.mjs";
+import { isCode, readName, seats } from "../src/invite.mjs";
 
 // Room IDs arrive in the first message so they don't end up in HTTP access logs.
 export function attachRooms(server) {
@@ -16,8 +16,12 @@ export function attachRooms(server) {
     );
   }
   server.on("upgrade", upgrade);
+  // On a slow line positions may be skipped; who is in the room may not.
   const send = (client, data) => {
-    if (client.readyState === WebSocket.OPEN && client.bufferedAmount < 8192)
+    if (
+      client.readyState === WebSocket.OPEN &&
+      (!Array.isArray(data) || client.bufferedAmount < 8192)
+    )
       client.send(JSON.stringify(data));
   };
   ws.on("connection", (client) => {
@@ -36,24 +40,50 @@ export function attachRooms(server) {
       }
       if (binary || ++messages > 50) return client.close(1008);
       if (!room) {
-        id = raw.toString();
-        if (!isCode(id)) return client.close(1008);
+        const hello = parse(raw);
+        id = hello?.room;
+        if (typeof id !== "string" || !isCode(id)) return client.close(1008);
         clearTimeout(timeout);
         const existing = rooms.get(id);
-        if (existing?.size >= 2) return client.close(4001, "Full");
-        room = existing ?? new Set();
+        if (existing?.riders.size >= seats) return client.close(4001, "Full");
+        // Every room opens by day, and has one hour for everybody.
+        room = existing ?? { riders: new Set(), night: false };
+        const taken = new Set([...room.riders].map((r) => r.seat));
+        client.seat = 0;
+        while (taken.has(client.seat)) client.seat++;
+        client.name = readName(hello.name);
+        send(client, {
+          type: "joined",
+          seat: client.seat,
+          night: room.night,
+          riders: [...room.riders].map(({ seat, name }) => ({ seat, name })),
+        });
+        for (const other of room.riders) {
+          if (other.last) send(client, [other.seat, ...other.last]);
+          send(other, { type: "rider", seat: client.seat, name: client.name });
+        }
         rooms.set(id, room);
-        room.add(client);
-        send(client, { type: "joined", second: room.size === 2 });
-        for (const other of room)
-          if (other !== client && other.last) send(client, other.last);
+        room.riders.add(client);
         return;
       }
-      let data;
-      try {
-        data = JSON.parse(raw.toString());
-      } catch {
-        return client.close(1008);
+      const data = parse(raw);
+      if (typeof data?.name === "string") {
+        client.name = readName(data.name);
+        for (const other of room.riders)
+          if (other !== client)
+            send(other, {
+              type: "rider",
+              seat: client.seat,
+              name: client.name,
+            });
+        return;
+      }
+      if (typeof data?.night === "boolean") {
+        // The one who asked hears it too, so everybody keeps the same order.
+        room.night = data.night;
+        for (const rider of room.riders)
+          send(rider, { type: "hour", night: room.night });
+        return;
       }
       if (
         !Array.isArray(data) ||
@@ -70,14 +100,16 @@ export function attachRooms(server) {
       )
         return client.close(1008);
       client.last = data;
-      for (const other of room) if (other !== client) send(other, data);
+      for (const other of room.riders)
+        if (other !== client) send(other, [client.seat, ...data]);
     });
     client.on("close", () => {
       clearTimeout(timeout);
       if (!room) return;
-      room.delete(client);
-      if (!room.size) rooms.delete(id);
-      else for (const other of room) send(other, { type: "left" });
+      room.riders.delete(client);
+      if (!room.riders.size) rooms.delete(id);
+      for (const other of room.riders)
+        send(other, { type: "left", seat: client.seat });
     });
   });
   const heartbeat = setInterval(() => {
@@ -95,6 +127,14 @@ export function attachRooms(server) {
     clearInterval(heartbeat);
     ws.close();
   });
+}
+
+function parse(raw) {
+  try {
+    return JSON.parse(raw.toString());
+  } catch {
+    return undefined;
+  }
 }
 
 function originAllowed(req) {

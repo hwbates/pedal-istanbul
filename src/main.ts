@@ -160,21 +160,30 @@ function setHour(late: boolean) {
       "Mahalle uyudu. Düdüğü duyarsan bekçi yakındadır.",
     );
 }
-let turning = false;
-function changeHour() {
-  if (turning) return;
+let turning = false,
+  wished = false;
+/** Behind a dark screen; a wish made meanwhile is kept for afterwards. */
+function turnTo(late: boolean) {
+  wished = late;
+  if (turning || late === !!night.value) return;
   turning = true;
-  if (roles.open) roles.close();
-  releaseControls();
   el("veil").classList.add("on");
   setTimeout(() => {
-    setHour(!night.value);
+    setHour(wished);
     // The first pictures of the new hour are slow; nobody needs to see them.
     setTimeout(() => {
       el("veil").classList.remove("on");
       turning = false;
+      turnTo(wished);
     }, 250);
   }, 480);
+}
+function changeHour() {
+  if (turning) return;
+  if (roles.open) roles.close();
+  releaseControls();
+  // In a room everybody has the same hour.
+  if (!pair.turn(!night.value)) turnTo(!night.value);
 }
 const defaultRoad = city.roads.find((r) => r.id === city.start)!;
 let road =
@@ -521,6 +530,33 @@ function toggle() {
 }
 el("mapButton").onclick = el("location").onclick = toggle;
 el("reset").onclick = reset;
+/** The whole screen for the street; an iPhone has no such thing for a page. */
+async function fill() {
+  if (!document.fullscreenEnabled) return;
+  try {
+    if (document.fullscreenElement) await document.exitFullscreen();
+    else
+      await document.documentElement.requestFullscreen({
+        navigationUI: "hide",
+      });
+  } catch (error) {
+    console.warn("Tam ekran açılamadı", error);
+  }
+}
+{
+  const button = el("full");
+  button.hidden = !document.fullscreenEnabled;
+  button.onclick = () => {
+    button.blur();
+    void fill();
+  };
+  document.onfullscreenchange = () => {
+    const on = !!document.fullscreenElement;
+    button.classList.toggle("on", on);
+    button.ariaLabel = on ? "Tam ekrandan çık" : "Tam ekran";
+    button.title = button.ariaLabel + " (T)";
+  };
+}
 window.onkeydown = (e) => {
   if (paused() || e.ctrlKey || e.metaKey || e.altKey || e.repeat) return;
   if (e.code === "KeyH") document.body.classList.toggle("clean");
@@ -528,6 +564,7 @@ window.onkeydown = (e) => {
   if (e.code === "KeyC")
     return become(cat ? (onFoot ? "yaya" : "bisiklet") : favourite);
   if (e.code === "KeyG") return changeHour();
+  if (e.code === "KeyT") return void fill();
   if (e.code === "KeyF") return hop();
   if (e.code === "KeyV") return cat?.life.swapView();
   if (e.code === "KeyE") return foot ? undefined : call();
@@ -1022,6 +1059,7 @@ function frame(now: number) {
   measure(now);
   renderer.autoClear = true;
   renderStreet(scene);
+  pair.names(renderer, cam);
   if (!cat && !foot) {
     illuminateBike();
     renderer.autoClear = false;
@@ -1065,6 +1103,7 @@ const pair = together(
   () => {
     dirty = true;
   },
+  turnTo,
 );
 pair.dialog.addEventListener("close", releaseControls);
 {

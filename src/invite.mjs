@@ -18,3 +18,16 @@ export function readCode(text) {
   const code = text.match(/#oda=(\w+)/)?.[1] ?? text.replace(/[\s-]/g, "");
   return code.length === 32 ? code : code.toUpperCase();
 }
+
+/** How many can ride in one room. */
+export const seats = 4;
+export const nameLength = 12;
+
+/** A name as others see it: one short line, or "" for none. */
+export const readName = (text) =>
+  typeof text === "string"
+    ? [...text.replace(/[\p{C}\p{Z}\s]+/gu, " ").trim()]
+        .slice(0, nameLength)
+        .join("")
+        .trim()
+    : "";

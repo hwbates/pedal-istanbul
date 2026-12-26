@@ -62,9 +62,9 @@ export const bikeLook = () =>
     side: T.DoubleSide,
   });
 
-async function bicycle(root: T.Group) {
+async function bicycle(root: T.Group, colour: string) {
   const material = bikeLook(),
-    paint = new T.Color("#16bfb9"),
+    paint = new T.Color(colour),
     pieces: Record<string, T.Mesh> = {};
   for (const [name, { at, geo, lacquer }] of Object.entries(
     await bikeParts(),
@@ -87,17 +87,19 @@ export function companion(
   scene: T.Scene,
   terrain: City["terrain"],
   riders: Riders,
+  style: number,
+  colour: string,
 ) {
   const root = new T.Group();
   root.visible = false;
   root.rotation.order = "YXZ";
   scene.add(root);
   let pieces: Record<string, T.Mesh> | undefined;
-  bicycle(root).then(
+  bicycle(root, colour).then(
     (p) => (pieces = p),
     (error) => console.error("Bisiklet yüklenemedi", error),
   );
-  const rider = { place: root.matrixWorld, style: 7, turn: 0 };
+  const rider = { place: root.matrixWorld, style, turn: 0 };
   let way = 0;
   return {
     root,

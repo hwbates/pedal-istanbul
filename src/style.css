@@ -782,6 +782,7 @@ body:has(#orderStatus:not([hidden])) #hint {
 }
 #roles button,
 #pairDialog button,
+#riderName,
 #invitation {
   width: 100%;
   border-radius: 13px;
@@ -1024,4 +1025,82 @@ body:not(.touch) #mount.off,
     12px/1.4 ui-monospace,
     monospace;
   pointer-events: none;
+}
+#nameRow {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 12px;
+  font: 600 14px system-ui;
+}
+#nameRow #riderName {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  border: 1px solid #a3bfb4;
+  background: white;
+  color: #153e40;
+  font-size: 16px;
+}
+#crew {
+  margin: 12px 0 0;
+  padding: 0;
+  list-style: none;
+}
+#crew li {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin-top: 7px;
+  font: 600 14px system-ui;
+}
+#crew i {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+}
+#crew span {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+#crew small {
+  font: 500 13px system-ui;
+  letter-spacing: 0;
+}
+#crew button {
+  width: auto;
+  margin: 0;
+  padding: 9px 13px;
+}
+#crew button:disabled {
+  opacity: 0.45;
+}
+#full[hidden],
+#full:not(.on) .shrink,
+#full.on .grow {
+  display: none;
+}
+/* Seven buttons side by side on a narrow phone. */
+@media (max-width: 440px) {
+  .touch nav {
+    gap: 5px;
+  }
+  .touch nav button {
+    width: 39px;
+    height: 39px;
+  }
+}
+@media (max-width: 350px) {
+  .touch nav {
+    right: 8px;
+    gap: 3px;
+  }
+  .touch nav button {
+    width: 36px;
+    height: 36px;
+  }
 }

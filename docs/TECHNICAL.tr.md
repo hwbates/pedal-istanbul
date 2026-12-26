@@ -8,7 +8,7 @@ Three.js ve TypeScript ile masaüstü, tablet ve telefon tarayıcısında serbes
 
 - [Vodina Caddesi](http://localhost:5173/) ile dar sokaklar, tuğla ve sıva, sahaf, lambalar ve kediler.
 - [Mürselpaşa Caddesi](http://localhost:5173/?road=329582423&segment=3) ile sahil, geniş yol, park etmiş araçlar ve Fener durağı.
-- **W / ↑** pedal, **A D / ← →** yön, **S / ↓** fren ve geri, **boşluk** zil, **M** harita, **R** başa dön, **H** arayüzü gizle. Harita açıkken sürüş durur.
+- **W / ↑** pedal, **A D / ← →** yön, **S / ↓** fren ve geri, **boşluk** zil, **M** harita, **T** tam ekran, **R** başa dön, **H** arayüzü gizle. Harita açıkken sürüş durur.
 - **Dokunmatik**: solda yön pedi (kaydırma miktarı dönüşü ayarlar), sağda pedal, fren / geri ve zil. Haritaya dokunmak büyütür, tekrar dokunmak kapatır. Dokunmatik cihazlar hafif görüntüyle (`lite`) açılır; masaüstü görüntüsü için adrese `?full` ekleyin. Kod `src/touch.ts` içindedir.
 
 ## Fotoğrafa göre düzenlenen cepheler
@@ -264,10 +264,14 @@ Her rota için `parcel` alanında paket rengini ver (örneğin `#d99040`). Üret
 
 Bonus süresi saniye cinsinden `ceil(4 + metre / 5 + tırmanış * 0.8 + 2 * durak)` olarak üretilir. İlk hareketle başlayan sayaç büyük haritada, görev menüsünde ve sekme gizliyken durur. Süre içinde biten rota durak başına 25 ek puan kazandırır. Geç kalmak temel puanı etkilemez.
 
-## İki kişilik sürüş
+## Birlikte sürüş
 
 `npm run build && npm start` komutu derlenmiş oyunu ve `/ride` WebSocket sunucusunu aynı Node sürecinde çalıştırır. Portu `PORT` belirler, varsayılan değer 3000. Dış erişimde HTTPS kullan ve ters vekilin `/ride` için WebSocket yükseltme isteğini ilettiğini doğrula. Tek süreç yeterlidir. Birden fazla süreç odaları kendiliğinden paylaşmaz.
 
 Statik siteyi ayrı tutacaksan derleme sırasında örneğin `VITE_RIDE_URL=wss://ride.example.org/ride` tanımla. Node hizmetinde `RIDE_ORIGIN=https://oyun.example.org` ile izin verilen siteyi belirt. Oyun ve WebSocket hizmetinin aynı sürümünü kullan.
 
-Oda kodu 5 harf ve rakamdan oluşur (`src/invite.mjs`), birbirine benzeyen 0/O ve 1/I/L kullanılmaz. Kısa kodları eski oda sunucusu tanımaz, oyunu yayınlarken sunucuyu da güncelle. Davet kodu URL'nin `#oda=` bölümünde taşınır. İlk WebSocket iletisi kodu, sonraki iletiler oyun içi x, z, yön ve hızı taşır. Bağlantıyı alan herkes boş bir koltuğa oturabilir. Odayı yalnızca arkadaşınla paylaş. Son oyuncu ayrılınca oda bellekte silinir. Aynı bağlantı tekrar açılırsa oda yeniden kurulur. Trafik, yayalar, görevler ve skorlar istemcide çalışır. Bisikletliler birbirini engellemez.
+Oda kodu 5 harf ve rakamdan oluşur (`src/invite.mjs`), birbirine benzeyen 0/O ve 1/I/L kullanılmaz. Kısa kodları eski oda sunucusu tanımaz, oyunu yayınlarken sunucuyu da güncelle. Davet kodu URL'nin `#oda=` bölümünde taşınır. İlk WebSocket iletisi kodu ve ismi, sonraki iletiler oyun içi x, z, yön ve hızı taşır. Bağlantıyı alan herkes boş bir koltuğa oturabilir. Odayı yalnızca arkadaşlarınla paylaş. Son oyuncu ayrılınca oda bellekte silinir. Aynı bağlantı tekrar açılırsa oda yeniden kurulur. Trafik, yayalar, görevler ve skorlar istemcide çalışır. Bisikletliler birbirini engellemez.
+
+Bir odada dört koltuk vardır (`seats`, `src/invite.mjs`). Sunucu her gelene boş olan ilk koltuğu verir ve ilettiği konumların başına koltuk numarasını ekler. Renk, sürücü modeli ve isim yazılmamışsa görünen ad koltuktan gelir (`looks`, `src/friend.ts`). İsim en çok 12 karakterdir, tarayıcıda `isim` anahtarıyla saklanır, `{"name": …}` iletisiyle sürüş sırasında da değişir. Baş üstündeki etiketi `src/nameTag.ts` çizer; etiketler sokaktan sonra ayrı bir geçişte çizilir, bu yüzden ışıktan etkilenmez ve 120 metreye kadar evlerin arkasından da görünür.
+
+Her oda gündüz açılır. Geceye ya da gündüze geçen kişi `{"night": …}` gönderir, sunucu bunu gönderen dahil herkese iletir ve ekran ancak o zaman değişir. Böylece aynı anda basan iki kişi de aynı saatte kalır. Sonradan gelen, odanın saatini alır.

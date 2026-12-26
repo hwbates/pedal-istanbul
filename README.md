@@ -8,7 +8,7 @@ Start on Vodina Caddesi, ring the bell as a cat crosses, then take the climb tow
 
 **Courier jobs** are optional. Tap the parcel icon or press **K** and choose a route to start at the pickup with the parcel. Ride through the yellow markers in order. Look for the waving recipient. Each delivery removes a parcel from the basket. Finish on time for 25 extra points per stop. The last stop saves your points in this browser and returns you to free riding. Cancel from the menu to stay where you are or press **R** to return to your original start.
 
-**Ride with a friend** by clicking the two-person icon, selecting **Oda oluştur** and sharing the five-character code or the invitation link. Your friend types the code under **Oyuna katıl**. A blue arrow marks your friend on the map. Click the distance button to regroup or leave. Regrouping cancels your current delivery. Scores stay local.
+**Ride with up to three friends** by clicking the two-person icon, selecting **Oda oluştur** and sharing the five-character code or the invitation link. Your friends type the code under **Oyuna katıl**. Everybody has a colour and a name, on the map and overhead; change yours in the same window at any time. A room opens by day and switches between day and night for everybody at once. Click the distance button to regroup or leave. Regrouping cancels your current delivery. Scores stay local.
 
 Use `npm run dev` for two tabs. For two devices on the same network, run `npm run build` followed by `npm start` and open the host’s LAN address on port 3000 before copying the link. Public hosting requires Node and WebSocket support at `/ride`. For separate static hosting set `VITE_RIDE_URL` to the full WSS endpoint at build time and `RIDE_ORIGIN` to the game origin on the relay.
 
